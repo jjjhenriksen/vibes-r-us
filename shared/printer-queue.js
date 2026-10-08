@@ -51,3 +51,8 @@ export function queueView(jobs) {
   const waiting = people(jobs.filter(job => job.waiting && !job.serving && !job.ready));
   return { current: served[0] || null, next: waiting[0] || null, waiting, ready: people(jobs.filter(job => job.ready)), servingConflict: served.length > 1 };
 }
+
+export function readableWait(value) {
+  const match = /^(\d+(?:\.\d+)?)\s*mins?\.?$/i.exec(value.trim());
+  return match ? `${match[1]} ${Number(match[1]) === 1 ? 'minute' : 'minutes'}` : value;
+}

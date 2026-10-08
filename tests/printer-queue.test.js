@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePrinterQueue, newlyReadyJobs, printReadyNotification, queueView } from '../shared/printer-queue.js';
+import { parsePrinterQueue, newlyReadyJobs, printReadyNotification, queueView, readableWait } from '../shared/printer-queue.js';
 import { readPrinterQueue, printerQueueRoute } from '../worker/printer-queue.js';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -92,4 +92,8 @@ test('queue count groups waiting people and reads their estimated waits directly
  const jobs=parsePrinterQueue(data,{personKey:'Person ID'}),view=queueView(jobs);
  assert.equal(view.waiting.length,2);assert.equal(view.next.person,'Next person');assert.equal(view.next.estimatedWait,'12 min');assert.equal(view.current.person,'First person');assert.equal(view.ready.length,1);
  assert.equal(view.waiting[0].orders.length,2);assert.equal(queueView(parsePrinterQueue([table[0],[...table[1].slice(0,4),'Queued']])).next.estimatedWait,'');
+});
+
+test('wait times are made readable without inventing a time',()=>{
+ assert.equal(readableWait('12 min'),'12 minutes');assert.equal(readableWait('1 min'),'1 minute');assert.equal(readableWait('1.5 mins'),'1.5 minutes');assert.equal(readableWait('12–15 minutes'),'12–15 minutes');assert.equal(readableWait(''),'');
 });
