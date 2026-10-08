@@ -7,33 +7,42 @@ import { Notification } from './notification';
 import { DEFAULTS,loadNotifications,saveNotifications,validateDraft,formatTime } from './state';
 import { useNotifications,unlockSound } from './use-notifications';
 import chapmanLogo from '../assets/chapman-logo.png';
+const freshDraft=()=>({...DEFAULTS[0],id:crypto.randomUUID(),title:'',message:'',enabled:false});
 export function App(){
- const [items,setItems]=useState([]),[draft,setDraft]=useState({...DEFAULTS[0]}),[busy,setBusy]=useState(true),[error,setError]=useState(''),[status,setStatus]=useState(''),[previewVisible,setPreviewVisible]=useState(true),[mode,setMode]=useState(true),[fullScreen,setFullScreen]=useState(false);
+ const [items,setItems]=useState([]),[draft,setDraft]=useState(freshDraft),[editingId,setEditingId]=useState(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[status,setStatus]=useState(''),[previewVisible,setPreviewVisible]=useState(true),[mode,setMode]=useState(true),[fullScreen,setFullScreen]=useState(false);
  const statusTimer=useRef(null),storage=useRef([]),loadFailed=useRef(false),overlayDialog=useRef(null);
  const runner=useNotifications(items,setError);
  const printerQueue=usePrinterQueue(true,runner.enqueue);
  const reload=useCallback(async()=>{setBusy(true);try{const result=await loadNotifications();setItems(result.notifications);storage.current=result.notifications;loadFailed.current=false;setError('');return result.notifications;}catch(err){loadFailed.current=true;setError(err.message);return [];}finally{setBusy(false);}},[]);
- useEffect(()=>{let alive=true;loadNotifications().then(result=>{if(!alive)return;setItems(result.notifications);storage.current=result.notifications;if(result.notifications.length)setDraft({...result.notifications[0]});loadFailed.current=false;}).catch(err=>{if(alive){loadFailed.current=true;setError(err.message);}}).finally(()=>{if(alive)setBusy(false);});return()=>{alive=false;clearTimeout(statusTimer.current);};},[]);
+ useEffect(()=>{let alive=true;loadNotifications().then(result=>{if(!alive)return;setItems(result.notifications);storage.current=result.notifications;loadFailed.current=false;}).catch(err=>{if(alive){loadFailed.current=true;setError(err.message);}}).finally(()=>{if(alive)setBusy(false);});return()=>{alive=false;clearTimeout(statusTimer.current);};},[]);
  useEffect(()=>{const changed=()=>{setFullScreen(!!document.fullscreenElement);if(!document.fullscreenElement){runner.clear();}};document.addEventListener('fullscreenchange',changed);return()=>document.removeEventListener('fullscreenchange',changed);},[runner.clear]);
  useEffect(()=>{const dialog=overlayDialog.current;if(runner.active){if(!dialog.open)dialog.showModal();}else if(dialog.open)dialog.close();if(!runner.active&&!mode&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});},[runner.active,mode]);
  function announce(text){setStatus(text);clearTimeout(statusTimer.current);statusTimer.current=setTimeout(()=>setStatus(''),6500);}
  function change(next){setDraft(previous=>typeof next==='function'?next(previous):next);setPreviewVisible(true);setError('');}
- const saved=items.find(item=>item.id===draft.id),dirty=!saved||['title','message','time','style','color','duration','sound','imageData','imageFit','scheduleType','weekdays','dates'].some(key=>JSON.stringify(draft[key])!==JSON.stringify(saved[key]));
+ const saved=editingId ? items.find(item=>item.id===editingId) : null,dirty=!saved||['title','message','time','style','color','duration','sound','imageData','imageFit','scheduleType','weekdays','dates'].some(key=>JSON.stringify(draft[key])!==JSON.stringify(saved[key]));
  async function commit(next,message){if(loadFailed.current){setError('Reload your saved notifications before saving changes.');return false;}setBusy(true);setError('');try{const result=await saveNotifications(next);storage.current=result;setItems(result);announce(message);return true;}catch(err){setError(err.message);return false;}finally{setBusy(false);}}
- async function save(){const validation=validateDraft(draft);if(validation){setError(validation);return;}unlockSound();const nextDraft={...draft,title:draft.title.trim(),message:draft.message.trim(),enabled:saved ? saved.enabled : true};const next=storage.current.some(item=>item.id===draft.id)?storage.current.map(item=>item.id===draft.id?nextDraft:item):[...storage.current,nextDraft];if(await commit(next,nextDraft.enabled ? `Saved. Your notification is set for ${formatTime(draft.time)} · ${scheduleLabel(draft)}. Keep this site open.` : 'Changes saved. This schedule is paused.'))setDraft(nextDraft);}
+ async function save(){
+  if(busy)return;
+  const validation=validateDraft(draft);if(validation){setError(validation);return;}
+  unlockSound();
+  const nextDraft={...draft,id:editingId||crypto.randomUUID(),title:draft.title.trim(),message:draft.message.trim(),enabled:saved ? saved.enabled : true};
+  const next=editingId ? storage.current.map(item=>item.id===editingId?nextDraft:item) : [...storage.current,nextDraft];
+  const message=nextDraft.enabled ? `${editingId?'Changes saved':'Notification added'}. Scheduled for ${formatTime(draft.time)} · ${scheduleLabel(draft)}.` : 'Changes saved. This schedule is paused.';
+  if(await commit(next,message)){if(editingId)setDraft(nextDraft);else newNotification();}
+ }
  async function show(){const validation=validateDraft(draft);if(validation){setError(validation);return;}unlockSound();setError('');runner.show(draft);if(!document.fullscreenElement&&document.documentElement.requestFullscreen){try{await document.documentElement.requestFullscreen();}catch{announce('The alert fills this browser window. Open the website in a separate tab to allow full-screen viewing.');}}}
  async function enterMode(){unlockSound();setMode(true);if(document.documentElement.requestFullscreen){try{await document.documentElement.requestFullscreen();}catch{announce('Notification mode is ready in this browser window.');}}}
  async function exitMode(){runner.clear();setMode(false);if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});}
  async function toggle(id,enabled){if(busy)return;await commit(storage.current.map(item=>item.id===id?{...item,enabled}:item),enabled?'Schedule enabled. Keep this website open.':'Schedule paused.');}
- async function remove(id){if(await commit(storage.current.filter(item=>item.id!==id),'Notification removed.'))if(draft.id===id)setDraft({...DEFAULTS[0],id:crypto.randomUUID(),title:'',message:'',enabled:false});}
- function newNotification(){setDraft({...DEFAULTS[0],id:crypto.randomUUID(),title:'',message:'',enabled:false});setPreviewVisible(true);setError('');requestAnimationFrame(()=>document.getElementById('title')?.focus());}
- function edit(item){setDraft({...item});setPreviewVisible(true);setError('');requestAnimationFrame(()=>document.getElementById('title')?.focus());}
+ async function remove(id){if(await commit(storage.current.filter(item=>item.id!==id),'Notification removed.'))if(editingId===id)newNotification();}
+ function newNotification(){setEditingId(null);setDraft(freshDraft());setPreviewVisible(true);setError('');requestAnimationFrame(()=>document.getElementById('title')?.focus());}
+ function edit(item){setEditingId(item.id);setDraft({...item});setPreviewVisible(true);setError('');requestAnimationFrame(()=>document.getElementById('title')?.focus());}
  return <>
   <header className="app-header" inert={mode} hidden={mode}><div className="brand"><img className="chapman-logo" src={chapmanLogo} alt="Chapman University"/><span className="brand-name">Pop Studio</span><span className="brand-description">Full-screen notifications</span></div><div className="header-actions"><button className="mode-button" onClick={enterMode}><Maximize2 size={17}/>Notification mode</button><button className="outline-button new-button" onClick={newNotification} disabled={busy}><Plus size={17}/>New notification</button></div></header>
-  <main className="workspace" inert={mode} hidden={mode}><Editor draft={draft} onChange={change} onSave={save} onShow={show} onError={setError} error={error} busy={busy} dirty={dirty} editing={!!saved}/><div className="preview-column">
+  <main className="workspace" inert={mode} hidden={mode}><Editor draft={draft} onChange={change} onSave={save} onShow={show} onError={setError} error={error} busy={busy} dirty={dirty} editing={!!editingId}/><div className="preview-column">
    <PrinterSheetSettings queue={printerQueue}/>
    <section className="preview-panel panel" aria-labelledby="preview-title"><div className="preview-heading"><h2 id="preview-title">Live preview</h2><span><Maximize2 size={16}/>Full screen</span></div><div className="screen-preview">{previewVisible?<Notification notification={draft} preview onDismiss={()=>setPreviewVisible(false)}/>:<div className="preview-paused"><Monitor size={36}/><p>Notification dismissed.</p><button className="outline-button" onClick={()=>setPreviewVisible(true)}><RotateCcw size={16}/>Replay preview</button></div>}</div><div className="preview-caption"><h3>A full-screen moment, just for you.</h3><p>Your message or image, filling the screen.</p></div></section>
-   <ScheduleList items={items} selectedId={draft.id} onEdit={edit} onToggle={toggle} onDelete={remove} busy={busy}/>
+   <ScheduleList items={items} selectedId={editingId} onEdit={edit} onToggle={toggle} onDelete={remove} busy={busy}/>
    <PrinterStatusEditor queue={printerQueue}/>
    <div className="website-guidance"><Clock3 size={20}/><div><p>Keep this website open for scheduled alerts.</p><span>Notification mode fills your display. Alerts cannot appear over other apps or while this page is closed.</span></div>{loadFailed.current&&<button className="outline-button" onClick={reload}>Retry loading</button>}</div>
   </div></main>

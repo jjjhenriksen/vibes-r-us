@@ -61,6 +61,6 @@ When the latest operating status in source row order is **Printer Down**, notifi
 
 Queue estimates count every waiting print duration, even when several prints belong to one person; the public count still groups people. Completed, no-show and other excluded statuses contribute no time. Empty queues with no one serving show No wait. Printer Down continues to show only Printer out of order.
 
+In Manage, each saved schedule has an explicit Edit button. It loads that notification and focuses its title so the editor is reachable on narrower screens. Save changes updates the existing notification rather than making a copy and preserves its active/paused state. New notifications use Save & schedule.
 
-
-In Manage, each saved schedule has an explicit Edit button. Save changes preserves the schedule’s active or paused state.
+Creating and editing are distinct: Manage opens a fresh New notification form; Save & schedule appends a new event with a unique ID and resets the form for the next event. It never overwrites the previous event. Only an explicit Edit action switches to Save changes for that existing event. Reloading retains all saved events without selecting one for replacement.
