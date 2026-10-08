@@ -64,3 +64,11 @@ Queue estimates count every waiting print duration, even when several prints bel
 In Manage, each saved schedule has an explicit Edit button. It loads that notification and focuses its title so the editor is reachable on narrower screens. Save changes updates the existing notification rather than making a copy and preserves its active/paused state. New notifications use Save & schedule.
 
 Creating and editing are distinct: Manage opens a fresh New notification form; Save & schedule appends a new event with a unique ID and resets the form for the next event. It never overwrites the previous event. Only an explicit Edit action switches to Save changes for that existing event. Reloading retains all saved events without selecting one for replacement.
+
+## GitHub repository
+
+This private repository contains the application's source and reconstructed feature-level Conventional Commit history. Import commit bodies identify the original managed Site snapshots; the import does not rewrite the live Site's checkout or original history. The final application files match the deployed source at `ec7a8444719e2d960977606098f5dd65d433bd29`.
+
+The repository does not contain production runtime values, Google credentials, local databases, build output or QA screenshots. To configure a local queue, copy `.env.example` to `.dev.vars` and fill in the verified Sheet ID/link. Adjust the verified range and columns if the lab changes its Sheet. Run `npm run db:local`, `npm run build`, then `npm run api` and `npm run dev` in separate terminals. The template starts without a selected Sheet. A shared link grants read access only; status editing still needs Google write authorization.
+
+Pushing to GitHub does not automatically deploy the Site. Publishing remains a separate Sites workflow using the existing project identity. See [CONTRIBUTING.md](CONTRIBUTING.md) for commit conventions and checks.
