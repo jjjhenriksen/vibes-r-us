@@ -4,3 +4,15 @@ dist/
 .sites-runtime/
 .wrangler/
 worker/page.generated.js
+
+# Local configuration and credentials
+.env
+.env.*
+.dev.vars*
+!.env.example
+*.pem
+*.key
+*.p12
+.DS_Store
+*.log
+coverage/
