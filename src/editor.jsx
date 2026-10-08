@@ -5,12 +5,29 @@ export function Switch({ checked, onChange, label }) {
   return <button type="button" role="switch" aria-checked={checked} aria-label={label} className={`switch ${checked ? 'checked' : ''}`} onClick={() => onChange(!checked)}><span/></button>;
 }
 export function Editor({ draft, onChange, onSave, onShow, onError, busy, error, dirty }) {
-  const isUploading = false;
+  const imageInput = useRef(null);
+  const [isUploading, setIsUploading] = useState(false);
+  async function upload(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type) || file.size > 10 * 1024 * 1024) { onError('Choose a PNG, JPG, WebP, or GIF image smaller than 10 MB.'); return; }
+    setIsUploading(true);
+    try {
+      const data = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error('This image could not be read.')); reader.readAsDataURL(file); });
+      await new Promise((resolve, reject) => { const image = new Image(); image.onload = resolve; image.onerror = () => reject(new Error('This file could not be opened as an image.')); image.src = data; });
+      const imageUrl = await uploadImage(file);
+      onChange(previous => previous.id !== draft.id ? previous : ({ ...previous, title: previous.title.trim() || file.name.replace(/\.[^.]+$/, '').slice(0, 80) || 'Image notification', imageData: imageUrl, imageOnly: true, imageFit: previous.imageFit || 'contain' }));
+    } catch (err) { onError(err.message); } finally { setIsUploading(false); }
+  }
   const set = (key, value) => onChange({ ...draft, [key]: value });
   return <form className="editor panel" onSubmit={event => { event.preventDefault(); onSave(); }}>
     <div className="section-heading"><h2>Edit notification</h2>{dirty && <span className="unsaved">Unsaved</span>}</div>
     <div className="field"><label htmlFor="title">Title</label><input id="title" value={draft.title} maxLength={80} onChange={event => set('title', event.target.value)} placeholder="What should it say?" /></div>
     <div className="field"><label htmlFor="message">Message <span className="optional">(optional)</span></label><textarea id="message" value={draft.message} maxLength={400} rows={3} onChange={event => set('message', event.target.value)} placeholder="Add a little more detail." /></div>
+    <div className="image-field"><label htmlFor="popup-image">Popup image <span className="optional">(optional)</span></label><input className="hidden-input" ref={imageInput} id="popup-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={upload}/>
+      {draft.imageData ? <><div className="uploaded-image"><img src={draft.imageData} alt="Uploaded popup"/><button type="button" className="outline-button" disabled={isUploading} onClick={() => imageInput.current.click()}>Replace image</button><button type="button" className="icon-button" aria-label="Remove image" onClick={() => onChange({ ...draft, imageData: '', imageOnly: false })}><X size={18}/></button></div><div className="image-settings"><label htmlFor="image-fit">Image fit</label><select id="image-fit" value={draft.imageFit || 'contain'} onChange={event => set('imageFit', event.target.value)}><option value="contain">Fit entire image</option><option value="cover">Fill screen (crop)</option></select></div><p className="help">Images automatically hide the title and message.</p></> : <button type="button" className="upload-button" disabled={isUploading} onClick={() => imageInput.current.click()}><Upload size={20}/><span>{isUploading ? 'Uploading…' : 'Upload image'}<small>PNG, JPG, WebP or GIF · up to 10 MB</small></span></button>}
+    </div>
     <fieldset className="style-field"><legend>Style</legend><div className="style-options">{['soft', 'bold', 'minimal'].map(style => <button key={style} type="button" className={draft.style === style ? 'selected' : ''} aria-pressed={draft.style === style} disabled={!!draft.imageData} onClick={() => set('style', style)}>{style[0].toUpperCase() + style.slice(1)}</button>)}</div></fieldset>
     <fieldset className="color-field"><legend>Accent color</legend><div className="swatches">{COLORS.map(color => <button type="button" key={color.value} className={`swatch ${draft.color === color.value ? 'selected' : ''}`} aria-label={color.name} aria-pressed={draft.color === color.value} disabled={!!draft.imageData} style={{ '--swatch': color.value }} onClick={() => set('color', color.value)}>{draft.color === color.value && <Check size={17}/>}</button>)}</div></fieldset>
     <div className="schedule-controls"><h2>Set the time</h2>
