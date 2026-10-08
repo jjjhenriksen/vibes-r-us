@@ -37,3 +37,17 @@ export async function publicQueueRows(values, mapping) {
     return next;
   }))];
 }
+
+export function printerIsDown(values, mapping = {}) {
+  const index = values[0]?.findIndex(value => String(value).trim().toLowerCase() === (mapping.status || 'Status').toLowerCase());
+  if (index == null || index < 0) return false;
+  const down = (mapping.downValue || 'Printer Down').toLowerCase();
+  const operating = [mapping.servingValue || 'Printing',mapping.readyValue || 'Ready','Completed'].map(value => value.trim().toLowerCase());
+  // New waiting rows do not clear an outage. A later serving/completed entry does.
+  for (let row = values.length - 1; row > 0; row--) {
+    const status = String(values[row][index] || '').trim().toLowerCase();
+    if (status === down) return true;
+    if (operating.includes(status)) return false;
+  }
+  return false;
+}

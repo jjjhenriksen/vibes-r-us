@@ -1,5 +1,5 @@
 import { parsePrinterQueue } from '../shared/printer-queue.js';
-import { parseSheetCsv, publicQueueRows } from './public-sheet.js';
+import { parseSheetCsv, publicQueueRows, printerIsDown } from './public-sheet.js';
 
 let tokenCache;
 let queueCache;
@@ -54,7 +54,7 @@ export async function readPrinterQueue(env, fetcher = fetch, fresh = false) {
   if (!mapping || typeof mapping !== 'object' || Array.isArray(mapping)) throw error('Check the printer queue column settings.');
   let jobs;
   try { jobs = parsePrinterQueue(publicRead ? await publicQueueRows(result.values ?? [], mapping) : result.values ?? [], mapping); } catch (cause) { throw error(cause.message); }
-  const queue = { configured: true, source, jobs, updatedAt: new Date().toISOString() };
+  const queue = { configured: true, source, jobs, printerDown: printerIsDown(result.values ?? [], mapping), updatedAt: new Date().toISOString() };
   queueCache = { key, expires: Date.now() + 10000, result: queue };
   return queue;
 }
@@ -74,7 +74,7 @@ export async function printerQueueRoute(request, env, user, fetcher = fetch) {
   if (new URL(request.url).pathname.endsWith('/status')) return updateStatus(input, env, user, fetcher);
   if (typeof id !== 'string' || !id || id.length > 128 || typeof source !== 'string' || source.length > 500) throw error('Invalid print notification.', 400);
   const queue = await readPrinterQueue(env, fetcher);
-  if (!queue.configured || queue.source !== source || !queue.jobs.some(job => job.id === id && job.ready)) return Response.json({ claimed: false }, { headers: { 'cache-control': 'no-store' } });
+  if (!queue.configured || queue.printerDown || queue.source !== source || !queue.jobs.some(job => job.id === id && job.ready)) return Response.json({ claimed: false }, { headers: { 'cache-control': 'no-store' } });
   const result = await env.DB.prepare('INSERT OR IGNORE INTO printer_queue_deliveries(user_id,source,job_id,delivered_at) VALUES(?,?,?,?)').bind(user, source, id, new Date().toISOString()).run();
   return Response.json({ claimed: result.meta.changes === 1 }, { headers: { 'cache-control': 'private, no-store' } });
 }

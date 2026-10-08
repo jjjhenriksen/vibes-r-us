@@ -23,7 +23,7 @@ export function usePrinterQueue(enabled, onReady) {
         if (source !== data.source) previous = null;
         source = data.source;
         const retry = new Set();
-        for (const job of newlyReadyJobs(previous, data.jobs)) {
+        for (const job of data.printerDown ? [] : newlyReadyJobs(previous, data.jobs)) {
           try {
             if (await claimReadyPrint(job.id, data.source, controller.signal) && alive) onReady(printReadyNotification(job));
           } catch (error) { if (controller.signal.aborted) return; retry.add(job.id); }
@@ -57,7 +57,7 @@ export function PrinterQueue({ queue }) {
   return <div className="printer-dashboard quiet-queue simple-queue">
     <h1 className="visually-hidden">DCI Lab sticker queue</h1>
     {queue.error && <div className="queue-error" role="alert"><AlertCircle size={20}/><div><strong>{queue.data?.updatedAt ? 'Showing the last update' : 'Queue unavailable'}</strong><p>{queue.error}</p></div></div>}
-    {connected ? <div className="simple-queue-facts"><section aria-label="People in the queue"><h2 className="visually-hidden">People waiting</h2><p className="queue-count-sentence"><strong>{view.waiting.length}</strong><span>{view.waiting.length === 1 ? 'person is waiting' : 'people are waiting'}</span></p></section><section aria-label="Estimated wait"><h2>Estimated wait</h2><strong className={`wait-in-words ${!view.next?.estimatedWait ? 'unavailable' : ''}`}>{view.next?.estimatedWait ? readableWait(view.next.estimatedWait) : view.waiting.length === 0 ? 'No one waiting' : 'Not provided yet'}</strong></section></div> : <div className="queue-connection-pending"><h2>{queue.loading && !queue.error ? 'Loading the sticker queue…' : 'The sticker queue isn’t connected yet.'}</h2><p>Waiting for the DCI Lab’s Google Sheet.</p></div>}
+    {connected ? <div className="simple-queue-facts"><section aria-label="People in the queue"><h2 className="visually-hidden">People waiting</h2><p className="queue-count-sentence"><strong>{view.waiting.length}</strong><span>{view.waiting.length === 1 ? 'person is waiting' : 'people are waiting'}</span></p></section><section aria-label={queue.data?.printerDown ? "Printer status" : "Estimated wait"}><h2>{queue.data?.printerDown ? "Printer status" : "Estimated wait"}</h2><strong className={`wait-in-words ${!view.next?.estimatedWait ? 'unavailable' : ''}`}>{queue.data?.printerDown ? 'Printer out of order' : view.next?.estimatedWait ? readableWait(view.next.estimatedWait) : view.waiting.length === 0 ? 'No one waiting' : 'Not provided yet'}</strong>{queue.data?.printerDown && <p className="printer-down-note">Wait time unavailable.</p>}</section></div> : <div className="queue-connection-pending"><h2>{queue.loading && !queue.error ? 'Loading the sticker queue…' : 'The sticker queue isn’t connected yet.'}</h2><p>Waiting for the DCI Lab’s Google Sheet.</p></div>}
 
     {connected && <footer className="quiet-footer"><span>{queue.error ? 'The displayed queue may be out of date.' : 'Sticker queue · updates automatically'}</span></footer>}
   </div>;

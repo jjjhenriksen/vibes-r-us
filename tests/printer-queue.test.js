@@ -113,3 +113,17 @@ test('shared Sheet reads use verified columns, stable response IDs and Serving c
  assert.deepEqual(parseSheetCsv('"Name","Note"\n"Test","line 1\nline ""2"""'),[['Name','Note'],['Test','line 1\nline "2"']]);assert.throws(()=>parseSheetCsv('"incomplete'),/incomplete/);
  await assert.rejects(readPrinterQueue({...env,PRINTER_QUEUE_SHEET_ID:'denied_'+crypto.randomUUID()},async()=>new Response('<html>Sign in</html>',{headers:{'content-type':'text/html'}})),/no longer readable/);
 });
+
+test('the latest outage marker hides estimates and blocks call-up claims until a later serving or completed entry',async()=>{
+ const {printerIsDown}=await import('../worker/public-sheet.js');
+ const values=[['Timestamp','Status','Name'],['earlier','Serving','Test person'],['later','Printer Down','Another person']];
+ assert.equal(printerIsDown(values,{servingValue:'Serving',readyValue:'Serving'}),true);
+ assert.equal(printerIsDown([...values,['new','','Waiting person']],{servingValue:'Serving',readyValue:'Serving'}),true);
+ assert.equal(printerIsDown([...values,['new','Up Next','Waiting person']],{servingValue:'Serving',readyValue:'Serving'}),true);
+ assert.equal(printerIsDown([...values,['new','Serving','Next person']],{servingValue:'Serving',readyValue:'Serving'}),false);
+ const f=fixture({values:[table[0],['p1','Test person','','','Ready'],['p2','Down person','','','Printer Down']]});
+ const queue=await readPrinterQueue(f.env,f.fetcher);assert.equal(queue.printerDown,true);
+ f.env.DB={prepare(){throw Error('An outage must not record delivery claims');}};
+ const result=await printerQueueRoute(new Request('https://local.invalid/api/printer-queue',{method:'POST',body:JSON.stringify({id:'p1',source:queue.source})}),f.env,'lab',f.fetcher);
+ assert.equal((await result.json()).claimed,false);
+});
