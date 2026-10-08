@@ -2,7 +2,7 @@ export function parsePrinterQueue(values, mapping = {}) {
   if (!Array.isArray(values) || values.some(row => !Array.isArray(row))) throw new Error('The queue sheet returned an unreadable table.');
   if (!values.length) return [];
   if (values.length > 501) throw new Error('The queue range contains more than 500 jobs. Choose a smaller active-queue range.');
-  const columns = { id: 'Job ID', person: 'Name', job: 'File', printer: 'Printer', status: 'Status', readyValue: 'Ready', servingValue: 'Printing', waitingValues: ['Queued'], wait: 'Estimated wait', personKey: '', waitUnit: '', ...mapping };
+  const columns = { id: 'Job ID', person: 'Name', job: 'File', printer: 'Printer', status: 'Status', readyValue: 'Ready', servingValue: 'Printing', nextValue: 'Up Next', waitingValues: ['Queued'], wait: 'Estimated wait', personKey: '', waitUnit: '', ...mapping };
   const headers = values[0].map(value => String(value).trim().toLowerCase());
   const index = {};
   for (const key of ['id', 'person', 'job', 'printer', 'status', 'wait', 'personKey']) {
@@ -13,16 +13,16 @@ export function parsePrinterQueue(values, mapping = {}) {
     if (headers.filter(header => header === columns[key].trim().toLowerCase()).length > 1) throw new Error(`The ${columns[key]} header appears more than once.`);
   }
   if (typeof columns.readyValue !== 'string' || !columns.readyValue.trim()) throw new Error('Choose the sheet status that means a print is ready.');
-  if (typeof columns.servingValue !== 'string' || !Array.isArray(columns.waitingValues) || columns.waitingValues.some(value => typeof value !== 'string') || typeof columns.waitUnit !== 'string' || columns.waitUnit.length > 20) throw new Error('Check the queue display status and wait-time mapping.');
+  if (typeof columns.servingValue !== 'string' || typeof columns.nextValue !== 'string' || !Array.isArray(columns.waitingValues) || columns.waitingValues.some(value => typeof value !== 'string') || typeof columns.waitUnit !== 'string' || columns.waitUnit.length > 20) throw new Error('Check the queue display status and wait-time mapping.');
   const ids = new Set();
   return values.slice(1).map((row, offset) => {
     if (!row.some(value => String(value ?? '').trim())) return null;
     const get = key => String(row[index[key]] ?? '').trim();
     const id = get('id'), person = get('person'), status = get('status');
-    if (!id || id.length > 128 || !person || person.length > 120 || !status || status.length > 80) throw new Error('Each queue row needs a unique Job ID, name, and status.');
+    if (!id || id.length > 128 || !person || person.length > 120 || (!status && columns.allowBlankStatus !== true) || status.length > 80) throw new Error('Each queue row needs a unique Job ID, name, and status.');
     if (ids.has(id)) throw new Error('Each print needs its own unique Job ID. Duplicate IDs were found.');
     ids.add(id);
-    return { id, person, job: get('job').slice(0, 200), printer: get('printer').slice(0, 80), status, ready: status.toLowerCase() === columns.readyValue.trim().toLowerCase(), serving: status.toLowerCase() === columns.servingValue.trim().toLowerCase(), waiting: columns.waitingValues.some(value => value.trim().toLowerCase() === status.toLowerCase()), estimatedWait: get('wait') ? `${get('wait').slice(0,80)}${columns.waitUnit ? ` ${columns.waitUnit}` : ''}` : '', personKey: get('personKey') || person.toLowerCase(), rowOffset: offset + 1, statusIndex: index.status };
+    return { id, person, job: get('job').slice(0, 200), printer: get('printer').slice(0, 80), status, upNext: status.toLowerCase() === columns.nextValue.trim().toLowerCase(), ready: status.toLowerCase() === columns.readyValue.trim().toLowerCase(), serving: status.toLowerCase() === columns.servingValue.trim().toLowerCase(), waiting: columns.waitingValues.some(value => value.trim().toLowerCase() === status.toLowerCase()), estimatedWait: get('wait') ? `${get('wait').slice(0,80)}${columns.waitUnit ? ` ${columns.waitUnit}` : ''}` : '', personKey: get('personKey') || person.toLowerCase(), rowOffset: offset + 1, statusIndex: index.status };
   }).filter(Boolean);
 }
 
@@ -34,7 +34,7 @@ export function newlyReadyJobs(previous, current) {
 }
 
 export function printReadyNotification(job) {
-  return { id: `print-${job.id}`, title: `${job.person}, your stickers are ready!`, message: [job.job, job.printer ? `Collect it from ${job.printer}.` : 'Collect your stickers at the DCI Lab.'].filter(Boolean).join(' '), color: '#a50034', style: 'bold', duration: 30, sound: false, imageData: '' };
+  return { id: `print-${job.id}`, title: job.serving ? `${job.person}, it’s your turn!` : `${job.person}, your stickers are ready!`, message: job.serving ? 'Please come to the DCI Lab printer.' : [job.job, job.printer ? `Collect it from ${job.printer}.` : 'Collect your stickers at the DCI Lab.'].filter(Boolean).join(' '), color: '#a50034', style: 'bold', duration: 30, sound: false, imageData: '' };
 }
 
 export function queueView(jobs) {
@@ -49,7 +49,7 @@ export function queueView(jobs) {
   }
   const served = people(jobs.filter(job => job.serving && !job.ready));
   const waiting = people(jobs.filter(job => job.waiting && !job.serving && !job.ready));
-  return { current: served[0] || null, next: waiting[0] || null, waiting, ready: people(jobs.filter(job => job.ready)), servingConflict: served.length > 1 };
+  return { current: served[0] || null, next: waiting.find(job => job.upNext) || waiting[0] || null, waiting, ready: people(jobs.filter(job => job.ready)), servingConflict: served.length > 1 };
 }
 
 export function readableWait(value) {
