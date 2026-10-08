@@ -3,7 +3,7 @@ export function Notification({ notification, onDismiss, preview = false }) {
   const titleScale = notification.title.length > 55 ? .65 : notification.title.length > 36 ? .8 : 1;
   const messageScale = notification.message.length > 240 ? .65 : notification.message.length > 120 ? .8 : 1;
   const isImageOnly = !!notification.imageData;
-  return <section className={`notification notification-${notification.style} ${notification.imageData ? 'has-image' : ''} ${isImageOnly ? 'image-only' : ''} ${preview ? 'is-preview' : 'is-overlay'}`} style={{ '--alert-color': notification.color, '--title-scale': titleScale, '--message-scale': messageScale }} aria-label="Full-screen notification">
+  return <section className={`notification notification-bold ${notification.imageData ? 'has-image' : ''} ${isImageOnly ? 'image-only' : ''} ${preview ? 'is-preview' : 'is-overlay'}`} style={{ '--alert-color': notification.color, '--title-scale': titleScale, '--message-scale': messageScale }} aria-label="Full-screen notification">
     {notification.imageData && <img className="popup-image" src={notification.imageData} alt={notification.title} style={{ objectFit: notification.imageFit || 'contain' }}/ >}
     <div className="notification-orbit orbit-one"/><div className="notification-orbit orbit-two"/><div className="notification-orbit orbit-three"/>
     {!isImageOnly && <div className="notification-content">

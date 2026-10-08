@@ -1,6 +1,6 @@
 import { validateSchedule } from '../shared/schedule.js';
 export const COLORS=[{value:'#a50034',name:'Chapman Red'},{value:'#00966c',name:'Grove'},{value:'#009ca6',name:'Pacific'},{value:'#231f20',name:'Panther Black'}];
-export const DEFAULTS=[{id:'break',title:'Time for a little break',message:'Step away, stretch out, and come back fresh.',style:'soft',scheduleType:'daily',weekdays:[1,2,3,4,5],dates:[],color:COLORS[0].value,time:'14:30',duration:30,sound:false,enabled:false,imageData:'',imageFit:'contain',imageOnly:false}];
+export const DEFAULTS=[{id:'break',title:'Time for a little break',message:'Step away, stretch out, and come back fresh.',style:'bold',scheduleType:'daily',weekdays:[1,2,3,4,5],dates:[],color:COLORS[0].value,time:'14:30',duration:30,sound:false,enabled:false,imageData:'',imageFit:'contain',imageOnly:false}];
 let baseline=[];
 async function request(path,options){const response=await fetch(path,{...options,credentials:'same-origin'});let value;try{value=await response.json();}catch{throw new Error('The site could not load your saved notifications. Please try again.');}if(!response.ok)throw new Error(value.error||'Please try again.');return value;}
 export async function loadNotifications(){const value=await request('/api/notifications');baseline=value.notifications;return value;}

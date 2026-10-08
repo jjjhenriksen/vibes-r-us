@@ -13,9 +13,9 @@ function validate(value){
  const imageData=value.imageData||'';
  if(typeof imageData!=='string'||(imageData&&!/^\/api\/images\/[a-f0-9-]{36}$/.test(imageData)))fail('Upload an image before saving it.');
  if(!['contain','cover'].includes(value.imageFit||'contain'))fail('Choose a valid image fit.');
- return {id:value.id,title:value.title.trim(),message:value.message.trim(),style:value.style,...schedule,color:value.color,time:value.time,duration:value.duration,enabled:value.enabled===true,sound:value.sound===true,imageData,imageFit:value.imageFit||'contain',imageOnly:!!imageData};
+ return {id:value.id,title:value.title.trim(),message:value.message.trim(),style:'bold',...schedule,color:value.color,time:value.time,duration:value.duration,enabled:value.enabled===true,sound:value.sound===true,imageData,imageFit:value.imageFit||'contain',imageOnly:!!imageData};
 }
-async function list(env,user){const {results}=await env.DB.prepare('SELECT payload,last_fired FROM notifications WHERE user_id = ? ORDER BY rowid').bind(user).all();return results.map(row=>{const item=JSON.parse(row.payload);return {...item,...normalizeSchedule(item),lastFired:row.last_fired};});}
+async function list(env,user){const {results}=await env.DB.prepare('SELECT payload,last_fired FROM notifications WHERE user_id = ? ORDER BY rowid').bind(user).all();return results.map(row=>{const item=JSON.parse(row.payload);return {...item,...normalizeSchedule(item),style:'bold',lastFired:row.last_fired};});}
 async function api(request,env,user,url){
  if(!env.DB||!env.IMAGES)fail('Saved notifications are temporarily unavailable. Please try again.',503);
  if(url.pathname==='/api/notifications'&&request.method==='GET')return json({notifications:await list(env,user)});
