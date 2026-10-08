@@ -62,3 +62,5 @@ When the latest operating status in source row order is **Printer Down**, notifi
 Queue estimates count every waiting print duration, even when several prints belong to one person; the public count still groups people. Completed, no-show and other excluded statuses contribute no time. Empty queues with no one serving show No wait. Printer Down continues to show only Printer out of order.
 
 
+
+In Manage, each saved schedule has an explicit Edit button. Save changes preserves the schedule’s active or paused state.
