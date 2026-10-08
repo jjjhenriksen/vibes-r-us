@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.dev.vars
+.sites-runtime/
+.wrangler/
+worker/page.generated.js

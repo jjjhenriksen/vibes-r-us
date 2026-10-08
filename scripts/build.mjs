@@ -1,0 +1,18 @@
+import { build as viteBuild } from 'vite';
+import { build as bundle } from 'esbuild';
+import { readFile, writeFile, mkdir, cp } from 'node:fs/promises';
+await viteBuild();
+let page = await readFile('dist/index.html', 'utf8');
+const favicon = (await readFile('assets/icon.png')).toString('base64');
+page = page.replace(/<link rel="icon"[^>]*>/, `<link rel="icon" href="data:image/png;base64,${favicon}" type="image/png"/>`);
+const jsPath = page.match(/<script[^>]+src="([^"]+)"[^>]*><\/script>/)?.[1];
+const cssPath = page.match(/<link[^>]+href="([^"]+\.css)"[^>]*>/)?.[1];
+if (!jsPath || !cssPath) throw new Error('Missing frontend assets.');
+const js = (await readFile('dist' + jsPath, 'utf8')).replace(/<\/script/gi, '<\\/script');
+const css = await readFile('dist' + cssPath, 'utf8');
+page = page.replace(/<script[^>]+src="[^"]+"[^>]*><\/script>/, () => `<script type="module" nonce="__CSP_NONCE__">${js}</script>`).replace(/<link[^>]+href="[^"]+\.css"[^>]*>/, () => `<style>${css}</style>`);
+await writeFile('worker/page.generated.js', `export const PAGE = ${JSON.stringify(page)};\n`);
+await mkdir('dist/server', { recursive: true });
+await mkdir('dist/.openai', { recursive: true });
+await bundle({ entryPoints: ['worker/index.js'], outfile: 'dist/server/index.js', bundle: true, format: 'esm', platform: 'browser', target: 'es2022', minify: true });
+await cp('.openai/hosting.json', 'dist/.openai/hosting.json');

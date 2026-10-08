@@ -1,0 +1,27 @@
+{
+  "name": "chapman-pop-studio-website",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5174",
+    "api": "wrangler dev --port 8788",
+    "build": "node scripts/build.mjs",
+    "validate": "node scripts/validate-artifact.mjs",
+    "db:generate": "drizzle-kit generate",
+    "db:local": "wrangler d1 migrations apply DB --local"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.0.0",
+    "drizzle-kit": "^0.31.0",
+    "drizzle-orm": "^0.45.3",
+    "esbuild": "^0.28.2",
+    "vite": "^7.1.0",
+    "wrangler": "^4.0.0"
+  }
+}

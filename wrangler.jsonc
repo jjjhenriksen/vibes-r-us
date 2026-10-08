@@ -1,0 +1,5 @@
+{
+ "name":"chapman-pop-studio-local", "main":"worker/index.js", "compatibility_date":"2026-10-07",
+ "d1_databases":[{"binding":"DB","database_name":"pop-studio-local","database_id":"00000000-0000-0000-0000-000000000001","migrations_dir":"drizzle"}],
+ "r2_buckets":[{"binding":"IMAGES","bucket_name":"pop-studio-images-local"}]
+}
