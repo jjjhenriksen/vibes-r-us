@@ -127,3 +127,23 @@ test('the latest outage marker hides estimates and blocks call-up claims until a
  const result=await printerQueueRoute(new Request('https://local.invalid/api/printer-queue',{method:'POST',body:JSON.stringify({id:'p1',source:queue.source})}),f.env,'lab',f.fetcher);
  assert.equal((await result.json()).claimed,false);
 });
+
+test('new-arrival wait adds variable print times, not just the Up Next time or person count', async()=>{
+ const {estimatedQueueWait}=await import('../shared/printer-queue.js');
+ const jobs=parsePrinterQueue([['Job ID','Name','Status','Estimated wait'],['a','Serving person','Serving','8 min'],['b','Next person','Up Next','5 min'],['b2','Next person','','15 min'],['c','Finished person','Completed','500 min']],{readyValue:'Serving',servingValue:'Serving',waitingValues:['','Up Next'],allowBlankStatus:true});
+ assert.equal(queueView(jobs).waiting.length,1);
+ assert.deepEqual(estimatedQueueWait(jobs),{minimum:28,maximum:28,reason:'calculated',text:'28 minutes'});
+ const shorter=jobs.filter(job=>job.id!=='b2');assert.equal(estimatedQueueWait(shorter).maximum,13);
+ assert.equal(estimatedQueueWait([{...jobs[0],estimatedWait:'7.5 min'},{...jobs[1],estimatedWait:'0.2'}]).maximum,8);
+ assert.deepEqual(estimatedQueueWait([],false),{minimum:0,maximum:0,reason:'calculated',text:'No wait'});
+ assert.equal(estimatedQueueWait(jobs,true).reason,'down');
+});
+
+test('staff-entered duration units and ranges work; missing times or conflicting Serving rows never invent a wait',async()=>{
+ const {estimatedQueueWait}=await import('../shared/printer-queue.js');
+ const job=(id,time,extra={})=>({id,person:id,personKey:id,waiting:true,serving:false,ready:false,estimatedWait:time,...extra});
+ assert.equal(estimatedQueueWait([job('a','10–15 min'),job('b','5-10 minutes')]).text,'15–25 minutes');
+ assert.equal(estimatedQueueWait([job('a','1 hour'),job('b','1 hr 30 min')]).maximum,150);
+ for(const time of ['', 'later', '-5', '15–10 min']) assert.equal(estimatedQueueWait([job('a',time),job('b','20 min')]).reason,'missing-time');
+ assert.equal(estimatedQueueWait([job('a','10 min',{serving:true,ready:true}),job('b','5 min',{serving:true,ready:true})]).reason,'multiple-serving');
+});

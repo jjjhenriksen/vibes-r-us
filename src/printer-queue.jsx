@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, AlertCircle, ExternalLink } from 'lucide-react';
 import { loadPrinterQueue, claimReadyPrint, updatePrintStatus, loadPrinterSheet, savePrinterSheet } from './state';
-import { newlyReadyJobs, printReadyNotification, queueView, readableWait } from '../shared/printer-queue.js';
+import { newlyReadyJobs, printReadyNotification, queueView, estimatedQueueWait } from '../shared/printer-queue.js';
 
 export function usePrinterQueue(enabled, onReady) {
   const [state, setState] = useState({ loading: false, data: null, error: '' });
@@ -54,10 +54,11 @@ export function usePrinterQueue(enabled, onReady) {
 export function PrinterQueue({ queue }) {
   const jobs = queue.data?.jobs ?? [], connected = queue.data?.configured;
   const view = queueView(jobs);
+  const estimate = estimatedQueueWait(jobs, queue.data?.printerDown);
   return <div className="printer-dashboard quiet-queue simple-queue">
     <h1 className="visually-hidden">DCI Lab sticker queue</h1>
     {queue.error && <div className="queue-error" role="alert"><AlertCircle size={20}/><div><strong>{queue.data?.updatedAt ? 'Showing the last update' : 'Queue unavailable'}</strong><p>{queue.error}</p></div></div>}
-    {connected ? queue.data?.printerDown ? <div className="queue-connection-pending printer-down-display"><h2>Printer out of order</h2></div> : <div className="simple-queue-facts"><section aria-label="People in the queue"><h2 className="visually-hidden">People waiting</h2><p className="queue-count-sentence"><strong>{view.waiting.length}</strong><span>{view.waiting.length === 1 ? 'person is waiting' : 'people are waiting'}</span></p></section><section aria-label="Estimated wait"><h2>Estimated wait</h2><strong className={`wait-in-words ${!view.next?.estimatedWait ? 'unavailable' : ''}`}>{view.next?.estimatedWait ? readableWait(view.next.estimatedWait) : view.waiting.length === 0 ? 'No one waiting' : 'Not provided yet'}</strong></section></div> : <div className="queue-connection-pending"><h2>{queue.loading && !queue.error ? 'Loading the sticker queue…' : 'The sticker queue isn’t connected yet.'}</h2><p>Waiting for the DCI Lab’s Google Sheet.</p></div>}
+    {connected ? queue.data?.printerDown ? <div className="queue-connection-pending printer-down-display"><h2>Printer out of order</h2></div> : <div className="simple-queue-facts"><section aria-label="People in the queue"><h2 className="visually-hidden">People waiting</h2><p className="queue-count-sentence"><strong>{view.waiting.length}</strong><span>{view.waiting.length === 1 ? 'person is waiting' : 'people are waiting'}</span></p></section><section aria-label="Estimated wait"><h2>Estimated wait</h2><strong className={`wait-in-words ${estimate.reason !== 'calculated' ? 'unavailable' : ''}`}>{estimate.text}</strong></section></div> : <div className="queue-connection-pending"><h2>{queue.loading && !queue.error ? 'Loading the sticker queue…' : 'The sticker queue isn’t connected yet.'}</h2><p>Waiting for the DCI Lab’s Google Sheet.</p></div>}
 
     {connected && !queue.data?.printerDown && <footer className="quiet-footer"><span>{queue.error ? 'The displayed queue may be out of date.' : 'Sticker queue · updates automatically'}</span></footer>}
   </div>;
@@ -82,6 +83,8 @@ export function PrinterSheetSettings({ queue }) {
     <div className="sheet-settings-heading"><h2 id="sheet-settings-title">Printer queue Sheet</h2>{saved && <a href={saved} target="_blank" rel="noopener noreferrer">Open Sheet<ExternalLink size={16}/><span className="visually-hidden"> (opens in a new tab)</span></a>}</div>
     <form onSubmit={save}><label htmlFor="printer-sheet-link">Google Sheet link</label><div className="sheet-link-controls"><input id="printer-sheet-link" type="url" placeholder="Paste the DCI Lab’s Google Sheet link" value={link} onChange={event => { setLink(event.target.value); setMessage(''); }} required maxLength={2000} disabled={loading || saving}/><button className="primary-button" disabled={loading || saving || !link.trim() || link===saved}>{saving ? 'Saving…' : 'Save link'}</button></div></form>
     <p className="sheet-link-help">{loading ? 'Loading the saved link…' : queue.data?.configured ? 'The site monitors this Sheet for queue updates.' : 'Save the link here. Live queue updates need the lab’s Sheet connection to be set up.'}</p>
+    <p className="sheet-link-help">Wait for someone joining now = total Est. Time for waiting prints + the Serving print’s listed time. Enter minutes per print in the Sheet; update the Serving time as the print progresses.</p>
+    {queue.data?.configured && !queue.data?.printerDown && estimatedQueueWait(queue.data.jobs).reason === 'multiple-serving' && <p className="sheet-link-error">More than one person is marked Serving. Mark only the current person Serving so the wait can be estimated.</p>}
     {message && <p className="sheet-link-result" role="status">{message}</p>}
     {error && <div className="sheet-link-error" role="alert"><p>{error}</p>{!saved && !link && <button className="outline-button" disabled={loading} onClick={() => setRetry(value => value + 1)}>Try again</button>}</div>}
   </section>;

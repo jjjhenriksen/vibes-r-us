@@ -56,3 +56,32 @@ export function readableWait(value) {
   const match = /^(\d+(?:\.\d+)?)\s*mins?\.?$/i.exec(value.trim());
   return match ? `${match[1]} ${Number(match[1]) === 1 ? 'minute' : 'minutes'}` : value;
 }
+
+function printMinutes(value) {
+  const text = String(value ?? '').trim().toLowerCase();
+  const amount = '(\\d+(?:\\.\\d+)?)';
+  const unit = '(min(?:ute)?s?\\.?|h(?:r|our)?s?\\.?)?';
+  const range = new RegExp(`^${amount}\\s*(?:-|–|to)\\s*${amount}\\s*${unit}$`).exec(text);
+  const single = new RegExp(`^${amount}\\s*${unit}$`).exec(text);
+  if (range) {
+    const factor = range[3]?.startsWith('h') ? 60 : 1;
+    const low = Number(range[1]) * factor, high = Number(range[2]) * factor;
+    return low <= high && Number.isFinite(high) ? [low, high] : null;
+  }
+  if (single) { const minutes = Number(single[1]) * (single[2]?.startsWith('h') ? 60 : 1); return Number.isFinite(minutes) ? [minutes,minutes] : null; }
+  const mixed = /^(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)\s+(\d+(?:\.\d+)?)\s*(?:m|min|mins|minute|minutes)\.?$/.exec(text);
+  if (mixed) { const minutes = Number(mixed[1])*60+Number(mixed[2]); return Number.isFinite(minutes) ? [minutes,minutes] : null; }
+  return null;
+}
+
+export function estimatedQueueWait(jobs, printerDown = false) {
+  if (printerDown) return { text: 'Printer out of order', reason: 'down' };
+  const waiting = jobs.filter(job => job.waiting && !job.serving && !job.ready);
+  const serving = jobs.filter(job => job.serving);
+  if (new Set(serving.map(job => job.personKey || job.person.toLowerCase())).size > 1) return { text: 'Not available yet', reason: 'multiple-serving' };
+  const durations = [...waiting,...serving].map(job => printMinutes(job.estimatedWait));
+  if (durations.some(duration => duration === null)) return { text: 'Not provided yet', reason: 'missing-time' };
+  const minimum = Math.ceil(durations.reduce((sum,duration) => sum + duration[0],0));
+  const maximum = Math.ceil(durations.reduce((sum,duration) => sum + duration[1],0));
+  return { minimum, maximum, reason: 'calculated', text: maximum === 0 ? 'No wait' : minimum === maximum ? `${maximum} ${maximum === 1 ? 'minute' : 'minutes'}` : `${minimum}–${maximum} minutes` };
+}
