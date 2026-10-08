@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parsePrinterQueue, newlyReadyJobs, printReadyNotification } from '../shared/printer-queue.js';
+import { readPrinterQueue, printerQueueRoute } from '../worker/printer-queue.js';
+import { generateKeyPairSync, verify } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+
+const table = [['Job ID','Name','File','Printer','Status'],['p1','Local test student','Test sticker sheet.pdf','Printer A','Printing'],['p2','Second test student','Test sticker labels.pdf','Printer B','Ready']];
+test('parse exact sheet mappings and preserve order and status',()=>{
+ const jobs=parsePrinterQueue(table);assert.equal(jobs[0].id,'p1');assert.equal(jobs[0].ready,false);assert.equal(jobs[1].ready,true);
+ assert.equal(parsePrinterQueue([['Ticket','Student','State'],['1','Test student','Complete']],{id:'Ticket',person:'Student',status:'State',readyValue:'Complete'})[0].ready,true);
+ assert.equal(parsePrinterQueue(table)[0].status,'Printing');
+});
+test('invalid columns or duplicate job IDs fail instead of showing an empty queue',()=>{
+ assert.throws(()=>parsePrinterQueue([['Name','Status'],['Test','Ready']]),/Job ID/);
+ assert.throws(()=>parsePrinterQueue([...table,table[1]]),/unique Job ID/);
+ assert.throws(()=>parsePrinterQueue([table[0],['','Test','','','Ready']]),/unique Job ID/);
+ assert.throws(()=>parsePrinterQueue({}),/unreadable/);
+ assert.deepEqual(parsePrinterQueue([]),[]);
+});
+test('announce newly ready jobs once and skip old ready jobs on entry',()=>{
+ const old=parsePrinterQueue(table),next=parsePrinterQueue([table[0],['p1','Local test student','Test sticker sheet.pdf','Printer A','Ready'],table[2],['p3','Third test student','','','Ready']]);
+ assert.deepEqual(newlyReadyJobs(null,old),[]);
+ assert.deepEqual(newlyReadyJobs(old,next).map(x=>x.id),['p1','p3']);
+ assert.deepEqual(newlyReadyJobs(next,next),[]);
+ const popup=printReadyNotification(next[0]);assert.equal(popup.style,'bold');assert.match(popup.title,/your stickers are ready/);assert.match(popup.message,/Printer A/);assert.equal(popup.imageData,'');
+});
+const pair=generateKeyPairSync('rsa',{modulusLength:2048,privateKeyEncoding:{type:'pkcs8',format:'pem'},publicKeyEncoding:{type:'spki',format:'pem'}});
+function fixture({values=table,denied=false,writeAllowed=false}={}) {
+ values=structuredClone(values);
+ const client_email=`local-${crypto.randomUUID()}@test.invalid`;
+ const env={PRINTER_QUEUE_SHEET_ID:`local_${crypto.randomUUID()}`,PRINTER_QUEUE_RANGE:"'Test queue'!A1:E501",PRINTER_QUEUE_GOOGLE_CREDENTIALS:JSON.stringify({client_email,private_key:pair.privateKey})};
+ const requests=[];
+ const fetcher=async(url,options)=>{
+  requests.push({url,method:options.method||'GET'});
+  if(url==='https://oauth2.googleapis.com/token'){
+   const assertion=options.body.get('assertion');const [header,payload,signature]=assertion.split('.');const claims=JSON.parse(Buffer.from(payload,'base64url').toString());
+   assert.equal(JSON.parse(Buffer.from(header,'base64url')).alg,'RS256');assert.equal(claims.iss,client_email);assert.equal(claims.aud,url);assert.ok(['https://www.googleapis.com/auth/spreadsheets.readonly',...(writeAllowed?['https://www.googleapis.com/auth/spreadsheets']:[])].includes(claims.scope));assert.equal(claims.exp-claims.iat,3600);assert.equal(claims.sub,undefined);
+   assert.ok(verify('RSA-SHA256',Buffer.from(`${header}.${payload}`),pair.publicKey,Buffer.from(signature,'base64url')));
+   return Response.json({access_token:'local-fixture-token',expires_in:3600});
+  }
+  assert.ok(url.startsWith('https://sheets.googleapis.com/v4/spreadsheets/'+env.PRINTER_QUEUE_SHEET_ID+'/values/'));
+  assert.equal(options.headers.authorization,'Bearer local-fixture-token');
+  if(options.method==='PUT'){assert.ok(writeAllowed);const body=JSON.parse(options.body);assert.equal(new URL(url).searchParams.get('valueInputOption'),'RAW');assert.equal(body.majorDimension,'ROWS');assert.deepEqual(body.values,[['Ready']]);const cell=decodeURIComponent(new URL(url).pathname.split('/values/')[1]);assert.equal(cell,"'Test queue'!E2");values[1][4]='Ready';return Response.json({updatedCells:1});}
+  assert.equal(options.method,undefined);
+  return denied?new Response('',{status:403}):Response.json({values});
+ };
+ return {env,fetcher,requests};
+}
+test('unconfigured source is explicit; partial connection is an error',async()=>{
+ assert.deepEqual(await readPrinterQueue({},()=>{throw Error('must not fetch');}),{configured:false,jobs:[]});
+ await assert.rejects(readPrinterQueue({PRINTER_QUEUE_SHEET_ID:'valid_sheet_id'}),/still needs to be completed/);
+});
+test('read-only auth is signed correctly and reads are cached, never written to Sheets',async()=>{
+ const f=fixture();const a=await readPrinterQueue(f.env,f.fetcher),b=await readPrinterQueue(f.env,f.fetcher);
+ assert.equal(a.configured,true);assert.equal(a.jobs.length,2);assert.equal(a.updatedAt,b.updatedAt);assert.equal(f.requests.length,2);
+ assert.deepEqual(f.requests.map(x=>x.method),['POST','GET']);
+});
+test('private-sheet access denial is not an empty queue',async()=>{
+ const f=fixture({denied:true});await assert.rejects(readPrinterQueue(f.env,f.fetcher),/viewer access/);
+});
+test('atomic delivery claims verify ready status and source, and prevent repeats across tabs',async()=>{
+ const f=fixture();const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('../drizzle/0001_late_gorilla_man.sql',import.meta.url),'utf8'));
+ f.env.DB={prepare(sql){return {bind(...args){return {async run(){return {meta:{changes:Number(db.prepare(sql).run(...args).changes)}};}};}};}};
+ const queue=await readPrinterQueue(f.env,f.fetcher);
+ const claim=(id,source=queue.source,user='test-user')=>printerQueueRoute(new Request('https://local.invalid/api/printer-queue',{method:'POST',body:JSON.stringify({id,source})}),f.env,user,f.fetcher).then(r=>r.json());
+ assert.equal((await claim('p1')).claimed,false);assert.equal((await claim('p2','other-source')).claimed,false);
+ const results=await Promise.all([claim('p2'),claim('p2')]);assert.equal(results.filter(x=>x.claimed).length,1);
+ assert.equal((await claim('p2')).claimed,false);assert.equal((await claim('p2',queue.source,'second-account')).claimed,true);
+ db.close();
+});
+
+test('lab users can save statuses without a staff allowlist; invalid or stale requests cannot write',async()=>{
+ const f=fixture({writeAllowed:true});f.env.PRINTER_QUEUE_ALLOWED_STATUSES=JSON.stringify(['Queued','Printing','Ready']);
+ const queue=await readPrinterQueue(f.env,f.fetcher);const input={id:'p1',source:queue.source,status:'Ready',expectedStatus:'Printing'};
+ const write=(body=input,user='staff')=>printerQueueRoute(new Request('https://local.invalid/api/printer-queue/status',{method:'POST',body:JSON.stringify(body)}),f.env,user,f.fetcher);
+ const read=await printerQueueRoute(new Request('https://local.invalid/api/printer-queue'),f.env,'lab-user',f.fetcher);assert.equal((await read.json()).canEdit,true);await assert.rejects(write({...input,status:'Unapproved'}),error=>error.status===400);
+ await assert.rejects(write({...input,expectedStatus:'Queued'}),error=>error.status===409);
+ assert.equal(f.requests.filter(x=>x.method==='PUT').length,0);
+ assert.equal((await (await write()).json()).updated,true);
+ assert.equal(f.requests.filter(x=>x.method==='PUT').length,1);
+ const updated=await readPrinterQueue(f.env,f.fetcher,true);assert.equal(updated.jobs[0].status,'Ready');assert.equal(updated.jobs[0].ready,true);
+ await assert.rejects(write(),error=>error.status===409);assert.equal(f.requests.filter(x=>x.method==='PUT').length,1);
+});
+test('blank sheet rows retain their real row offsets for status edits',()=>{
+ const jobs=parsePrinterQueue([table[0],[],table[1]]);assert.equal(jobs[0].rowOffset,2);assert.equal(jobs[0].statusIndex,4);
+});

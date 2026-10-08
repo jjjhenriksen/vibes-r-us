@@ -1,3 +1,4 @@
+import { printerQueueRoute } from './printer-queue.js';
 import { normalizeSchedule, validateSchedule, isScheduledOccurrence, isCalendarDate } from '../shared/schedule.js';
 import { PAGE } from './page.generated.js';
 const COLORS=['#a50034','#00966c','#009ca6','#231f20'];
@@ -18,6 +19,7 @@ function validate(value){
 async function list(env,user){const {results}=await env.DB.prepare('SELECT payload,last_fired FROM notifications WHERE user_id = ? ORDER BY rowid').bind(user).all();return results.map(row=>{const item=JSON.parse(row.payload);return {...item,...normalizeSchedule(item),style:'bold',lastFired:row.last_fired};});}
 async function api(request,env,user,url){
  if(!env.DB||!env.IMAGES)fail('Saved notifications are temporarily unavailable. Please try again.',503);
+ if(['/api/printer-queue','/api/printer-queue/status'].includes(url.pathname)){try{return await printerQueueRoute(request,env,user);}catch(error){if(!error.status){error.status=503;error.message='The printer queue could not be refreshed. Please try again shortly.';}throw error;}}
  if(url.pathname==='/api/notifications'&&request.method==='GET')return json({notifications:await list(env,user)});
  if(url.pathname==='/api/notifications'&&request.method==='PUT'){
    if(Number(request.headers.get('content-length')||0)>250000)fail('Too many notification changes.',413);

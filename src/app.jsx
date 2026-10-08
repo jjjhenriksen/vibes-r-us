@@ -1,6 +1,7 @@
+import { PrinterQueue,usePrinterQueue } from './printer-queue';
 import { scheduleLabel } from '../shared/schedule.js';
 import { useEffect,useRef,useState,useCallback } from 'react';
-import { Bell,Maximize2,Plus,RotateCcw,X,CheckCircle2,Monitor,Minimize2,Clock3 } from 'lucide-react';
+import { Maximize2,Plus,RotateCcw,X,CheckCircle2,Monitor,Minimize2,Clock3 } from 'lucide-react';
 import { Editor,ScheduleList } from './editor';
 import { Notification } from './notification';
 import { DEFAULTS,loadNotifications,saveNotifications,validateDraft,formatTime } from './state';
@@ -10,11 +11,13 @@ export function App(){
  const [items,setItems]=useState([]),[draft,setDraft]=useState({...DEFAULTS[0]}),[busy,setBusy]=useState(true),[error,setError]=useState(''),[status,setStatus]=useState(''),[previewVisible,setPreviewVisible]=useState(true),[mode,setMode]=useState(false),[fullScreen,setFullScreen]=useState(false);
  const statusTimer=useRef(null),storage=useRef([]),loadFailed=useRef(false),overlayDialog=useRef(null);
  const runner=useNotifications(items,setError);
+ const printerQueue=usePrinterQueue(true,runner.enqueue);
  const reload=useCallback(async()=>{setBusy(true);try{const result=await loadNotifications();setItems(result.notifications);storage.current=result.notifications;loadFailed.current=false;setError('');return result.notifications;}catch(err){loadFailed.current=true;setError(err.message);return [];}finally{setBusy(false);}},[]);
  useEffect(()=>{let alive=true;loadNotifications().then(result=>{if(!alive)return;setItems(result.notifications);storage.current=result.notifications;if(result.notifications.length)setDraft({...result.notifications[0]});loadFailed.current=false;}).catch(err=>{if(alive){loadFailed.current=true;setError(err.message);}}).finally(()=>{if(alive)setBusy(false);});return()=>{alive=false;clearTimeout(statusTimer.current);};},[]);
  useEffect(()=>{const changed=()=>{setFullScreen(!!document.fullscreenElement);if(!document.fullscreenElement){setMode(false);runner.clear();}};document.addEventListener('fullscreenchange',changed);return()=>document.removeEventListener('fullscreenchange',changed);},[runner.clear]);
  useEffect(()=>{const dialog=overlayDialog.current;if(runner.active){if(!dialog.open)dialog.showModal();}else if(dialog.open)dialog.close();if(!runner.active&&!mode&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});},[runner.active,mode]);
  useEffect(()=>{const escape=event=>{if(event.key==='Escape'&&!runner.active)setMode(false);};window.addEventListener('keydown',escape);return()=>window.removeEventListener('keydown',escape);},[runner.active,runner.dismiss]);
+ useEffect(()=>{if(mode)document.querySelector('.exit-mode')?.focus();},[mode]);
  function announce(text){setStatus(text);clearTimeout(statusTimer.current);statusTimer.current=setTimeout(()=>setStatus(''),6500);}
  function change(next){setDraft(previous=>typeof next==='function'?next(previous):next);setPreviewVisible(true);setError('');}
  const saved=items.find(item=>item.id===draft.id),dirty=!saved||['title','message','time','style','color','duration','sound','imageData','imageFit','scheduleType','weekdays','dates'].some(key=>JSON.stringify(draft[key])!==JSON.stringify(saved[key]));
@@ -28,14 +31,14 @@ export function App(){
  function newNotification(){setDraft({...DEFAULTS[0],id:crypto.randomUUID(),title:'',message:'',enabled:false});setPreviewVisible(true);setError('');requestAnimationFrame(()=>document.getElementById('title')?.focus());}
  function edit(item){setDraft({...item});setPreviewVisible(true);setError('');}
  return <>
-  <header className="app-header"><div className="brand"><img className="chapman-logo" src={chapmanLogo} alt="Chapman University"/><span className="brand-name">Pop Studio</span><span className="brand-description">Full-screen notifications</span></div><div className="header-actions"><button className="mode-button" onClick={enterMode}><Maximize2 size={17}/>Notification mode</button><button className="outline-button new-button" onClick={newNotification} disabled={busy}><Plus size={17}/>New notification</button></div></header>
-  <main className="workspace"><Editor draft={draft} onChange={change} onSave={save} onShow={show} onError={setError} error={error} busy={busy} dirty={dirty}/><div className="preview-column">
+  <header className="app-header" inert={mode}><div className="brand"><img className="chapman-logo" src={chapmanLogo} alt="Chapman University"/><span className="brand-name">Pop Studio</span><span className="brand-description">Full-screen notifications</span></div><div className="header-actions"><button className="mode-button" onClick={enterMode}><Maximize2 size={17}/>Notification mode</button><button className="outline-button new-button" onClick={newNotification} disabled={busy}><Plus size={17}/>New notification</button></div></header>
+  <main className="workspace" inert={mode}><Editor draft={draft} onChange={change} onSave={save} onShow={show} onError={setError} error={error} busy={busy} dirty={dirty}/><div className="preview-column">
    <section className="preview-panel panel" aria-labelledby="preview-title"><div className="preview-heading"><h2 id="preview-title">Live preview</h2><span><Maximize2 size={16}/>Full screen</span></div><div className="screen-preview">{previewVisible?<Notification notification={draft} preview onDismiss={()=>setPreviewVisible(false)}/>:<div className="preview-paused"><Monitor size={36}/><p>Notification dismissed.</p><button className="outline-button" onClick={()=>setPreviewVisible(true)}><RotateCcw size={16}/>Replay preview</button></div>}</div><div className="preview-caption"><h3>A full-screen moment, just for you.</h3><p>Your message or image, filling the screen.</p></div></section>
    <ScheduleList items={items} selectedId={draft.id} onEdit={edit} onToggle={toggle} onDelete={remove} busy={busy}/>
    <div className="website-guidance"><Clock3 size={20}/><div><p>Keep this website open for scheduled alerts.</p><span>Notification mode fills your display. Alerts cannot appear over other apps or while this page is closed.</span></div>{loadFailed.current&&<button className="outline-button" onClick={reload}>Retry loading</button>}</div>
   </div></main>
   <div className={`status-message ${status?'visible':''}`} role="status" aria-live="polite">{status&&<><CheckCircle2 size={19}/><span>{status}</span><button aria-label="Dismiss status" onClick={()=>setStatus('')}><X size={17}/></button></>}</div>
-  {mode&&<section className="notification-mode" aria-label="Notification mode"><img className="mode-logo" src={chapmanLogo} alt="Chapman University"/><button className="exit-mode outline-button" onClick={exitMode}><Minimize2 size={17}/>Back to editor</button><div className="waiting-content"><Bell size={72} strokeWidth={1.3}/><h1>Ready for your next notification.</h1><p>{items.filter(item=>item.enabled).length?`${items.filter(item=>item.enabled).length} ${items.filter(item=>item.enabled).length===1?'schedule is':'schedules are'} active. Keep this screen open.`:'No active schedules yet. Return to the editor to save one.'}</p><span>{fullScreen?'Full-screen viewing is on.':'Viewing in this browser window.'}</span></div></section>}
+  {mode&&<section className="notification-mode" role="dialog" aria-modal="true" aria-label="Notification mode"><img className="mode-logo" src={chapmanLogo} alt="Chapman University"/><button className="exit-mode outline-button" onClick={exitMode}><Minimize2 size={17}/>Back to editor</button><PrinterQueue queue={printerQueue} scheduleCount={items.filter(item=>item.enabled).length} fullScreen={fullScreen}/></section>}
   <dialog ref={overlayDialog} className="browser-overlay" aria-label="Full-screen notification" onCancel={event=>{event.preventDefault();runner.dismiss();}}>{runner.active&&<Notification key={runner.active.popupKey} notification={runner.active} onDismiss={runner.dismiss}/>}</dialog>
  </>;
 }

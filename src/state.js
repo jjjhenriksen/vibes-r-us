@@ -14,3 +14,8 @@ export async function claimNotification(id,occurrence){return (await request('/a
 export function formatTime(time){const [hours,minutes]=time.split(':').map(Number);return new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(new Date(2026,0,1,hours,minutes));}
 export function validateDraft(draft){if(!draft.title.trim())return 'Add a title before saving or showing your notification.';if(draft.title.length>80||draft.message.length>400)return 'Keep the title under 80 characters and the message under 400.';if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.time))return 'Choose the time you want this notification to appear.';return validateSchedule(draft);}
 export function occurrenceAt(date){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}T${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;}
+
+export async function loadPrinterQueue(signal){return request('/api/printer-queue',{signal});}
+export async function claimReadyPrint(id,source,signal){return (await request('/api/printer-queue',{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({id,source})})).claimed;}
+
+export async function updatePrintStatus(id,source,status,expectedStatus){return request('/api/printer-queue/status',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id,source,status,expectedStatus})});}

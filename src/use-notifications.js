@@ -8,6 +8,7 @@ export function useNotifications(items,onError){
  const [active,setActive]=useState(null),queue=useRef([]),activeRef=useRef(null),currentItems=useRef(items),seen=useRef(new Map()),pending=useRef(new Set()),mounted=useRef(true);
  currentItems.current=items;
  const display=useCallback(item=>{const popup=item?{...item,popupKey:crypto.randomUUID()}:null;activeRef.current=popup;setActive(popup);if(popup?.sound)playSound();},[]);
+ const enqueue=useCallback(item=>{if(activeRef.current)queue.current.push({...item});else display(item);},[display]);
  const dismiss=useCallback(()=>display(queue.current.shift()||null),[display]);
  const clear=useCallback(()=>{queue.current=[];display(null);},[display]);
  const show=useCallback(item=>{queue.current=[];display({...item});},[display]);
@@ -19,5 +20,5 @@ export function useNotifications(items,onError){
    }
   }const interval=setInterval(tick,1000);const wake=()=>tick();document.addEventListener('visibilitychange',wake);return()=>{mounted.current=false;clearInterval(interval);document.removeEventListener('visibilitychange',wake);};},[display,onError]);
  useEffect(()=>{if(!active?.duration)return;const timeout=setTimeout(dismiss,active.duration*1000);return()=>clearTimeout(timeout);},[active,dismiss]);
- return {active,dismiss,clear,show};
+ return {active,dismiss,clear,show,enqueue};
 }
