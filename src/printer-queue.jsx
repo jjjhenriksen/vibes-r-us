@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshCw, AlertCircle } from 'lucide-react';
-import { loadPrinterQueue, claimReadyPrint, updatePrintStatus } from './state';
+import { RefreshCw, AlertCircle, ExternalLink } from 'lucide-react';
+import { loadPrinterQueue, claimReadyPrint, updatePrintStatus, loadPrinterSheet, savePrinterSheet } from './state';
 import { newlyReadyJobs, printReadyNotification, queueView, readableWait } from '../shared/printer-queue.js';
 
 export function usePrinterQueue(enabled, onReady) {
@@ -63,11 +63,35 @@ export function PrinterQueue({ queue }) {
   </div>;
 }
 
+export function PrinterSheetSettings({ queue }) {
+  const [link, setLink] = useState(''), [saved, setSaved] = useState(''), [loading, setLoading] = useState(true), [saving, setSaving] = useState(false), [error, setError] = useState(''), [message, setMessage] = useState('');
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true); setError('');
+    loadPrinterSheet(controller.signal).then(data => { if (!controller.signal.aborted) { setLink(data.url); setSaved(data.url); } }).catch(cause => { if (!controller.signal.aborted) setError(cause.message); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [retry]);
+  async function save(event) {
+    event.preventDefault(); setSaving(true); setError(''); setMessage('');
+    try { const data = await savePrinterSheet(link); setLink(data.url); setSaved(data.url); setMessage('Sheet link saved.'); queue.refresh(); }
+    catch (cause) { setError(cause.message); }
+    finally { setSaving(false); }
+  }
+  return <section className="printer-sheet-settings panel" aria-labelledby="sheet-settings-title">
+    <div className="sheet-settings-heading"><h2 id="sheet-settings-title">Printer queue Sheet</h2>{saved && <a href={saved} target="_blank" rel="noopener noreferrer">Open Sheet<ExternalLink size={16}/><span className="visually-hidden"> (opens in a new tab)</span></a>}</div>
+    <form onSubmit={save}><label htmlFor="printer-sheet-link">Google Sheet link</label><div className="sheet-link-controls"><input id="printer-sheet-link" type="url" placeholder="Paste the DCI Lab’s Google Sheet link" value={link} onChange={event => { setLink(event.target.value); setMessage(''); }} required maxLength={2000} disabled={loading || saving}/><button className="primary-button" disabled={loading || saving || !link.trim() || link===saved}>{saving ? 'Saving…' : 'Save link'}</button></div></form>
+    <p className="sheet-link-help">{loading ? 'Loading the saved link…' : queue.data?.configured ? 'The site monitors this Sheet for queue updates.' : 'Save the link here. Live queue updates need the lab’s Sheet connection to be set up.'}</p>
+    {message && <p className="sheet-link-result" role="status">{message}</p>}
+    {error && <div className="sheet-link-error" role="alert"><p>{error}</p>{!saved && !link && <button className="outline-button" disabled={loading} onClick={() => setRetry(value => value + 1)}>Try again</button>}</div>}
+  </section>;
+}
+
 export function PrinterStatusEditor({ queue }) {
   const [open, setOpen] = useState(false), [changes, setChanges] = useState({});
   const jobs = queue.data?.jobs ?? [], connected = queue.data?.configured;
   if (!connected) return null;
   return <div className="printer-status-settings"><button className="outline-button" onClick={() => setOpen(!open)}>{open ? 'Close printer statuses' : 'Edit printer statuses'}</button>
-    {open && <section className="status-manager" aria-label="Edit printer statuses"><div className="manager-heading"><h2>Printer statuses</h2><div className="manager-actions"><button className="outline-button" disabled={queue.loading} onClick={queue.refresh}><RefreshCw size={16}/>Refresh queue</button></div></div>{connected && queue.data?.canEdit ? <div className="queue-table-scroll"><table><thead><tr><th scope="col">Name</th><th scope="col">Sticker job</th><th scope="col">Status</th></tr></thead><tbody>{jobs.map(job=><tr key={job.id}><th scope="row">{job.person}</th><td>{job.job || 'Sticker order'}</td><td><div className="status-edit"><label className="visually-hidden" htmlFor={`status-${job.id}`}>Status for {job.person} ({job.id})</label><select id={`status-${job.id}`} value={changes[job.id] ?? job.status} disabled={!!queue.updating || !!queue.error} onChange={event=>setChanges(old=>({...old,[job.id]:event.target.value}))}>{[...new Set([job.status,...(queue.data.statuses||[])])].map(status=><option key={status}>{status}</option>)}</select><button className="primary-button" disabled={!!queue.updating || !!queue.error || !changes[job.id] || changes[job.id]===job.status} onClick={async()=>{if(await queue.update(job,changes[job.id]))setChanges(old=>{const next={...old};delete next[job.id];return next;});}}>{queue.updating===job.id?'Saving…':'Save'}</button></div></td></tr>)}</tbody></table></div> : <p className="manager-pending">Status editing will be available once the Sheet connection is ready.</p>}</section>}
+    {open && <section className="status-manager" aria-label="Edit printer statuses"><div className="manager-heading"><h2>Printer statuses</h2><div className="manager-actions"><button className="outline-button" disabled={queue.loading} onClick={queue.refresh}><RefreshCw size={16}/>Refresh queue</button></div></div>{connected && queue.data?.canEdit ? <div className="queue-table-scroll"><table><thead><tr><th scope="col">Name</th><th scope="col">Sticker job</th><th scope="col">Status</th></tr></thead><tbody>{jobs.map(job=><tr key={job.id}><th scope="row">{job.person}</th><td>{job.job || 'Sticker order'}</td><td><div className="status-edit"><label className="visually-hidden" htmlFor={`status-${job.id}`}>Status for {job.person} ({job.id})</label><select id={`status-${job.id}`} value={changes[job.id] ?? job.status} disabled={!!queue.updating || !!queue.error} onChange={event=>setChanges(old=>({...old,[job.id]:event.target.value}))}>{[...new Set([job.status,...(queue.data.statuses||[])])].map(status=><option key={status}>{status}</option>)}</select><button className="primary-button" disabled={!!queue.updating || !!queue.error || !changes[job.id] || changes[job.id]===job.status} onClick={async()=>{if(await queue.update(job,changes[job.id]))setChanges(old=>{const next={...old};delete next[job.id];return next;});}}>{queue.updating===job.id?'Saving…':'Save'}</button></div></td></tr>)}</tbody></table></div> : <p className="manager-pending">Editing statuses here still needs Google write access. Use Open Sheet to edit in Google Sheets.</p>}</section>}
   </div>;
 }

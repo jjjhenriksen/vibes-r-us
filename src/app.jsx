@@ -1,4 +1,4 @@
-import { PrinterQueue,PrinterStatusEditor,usePrinterQueue } from './printer-queue';
+import { PrinterQueue,PrinterStatusEditor,PrinterSheetSettings,usePrinterQueue } from './printer-queue';
 import { scheduleLabel } from '../shared/schedule.js';
 import { useEffect,useRef,useState,useCallback } from 'react';
 import { Maximize2,Plus,RotateCcw,X,CheckCircle2,Monitor,Clock3 } from 'lucide-react';
@@ -31,6 +31,7 @@ export function App(){
  return <>
   <header className="app-header" inert={mode} hidden={mode}><div className="brand"><img className="chapman-logo" src={chapmanLogo} alt="Chapman University"/><span className="brand-name">Pop Studio</span><span className="brand-description">Full-screen notifications</span></div><div className="header-actions"><button className="mode-button" onClick={enterMode}><Maximize2 size={17}/>Notification mode</button><button className="outline-button new-button" onClick={newNotification} disabled={busy}><Plus size={17}/>New notification</button></div></header>
   <main className="workspace" inert={mode} hidden={mode}><Editor draft={draft} onChange={change} onSave={save} onShow={show} onError={setError} error={error} busy={busy} dirty={dirty}/><div className="preview-column">
+   <PrinterSheetSettings queue={printerQueue}/>
    <section className="preview-panel panel" aria-labelledby="preview-title"><div className="preview-heading"><h2 id="preview-title">Live preview</h2><span><Maximize2 size={16}/>Full screen</span></div><div className="screen-preview">{previewVisible?<Notification notification={draft} preview onDismiss={()=>setPreviewVisible(false)}/>:<div className="preview-paused"><Monitor size={36}/><p>Notification dismissed.</p><button className="outline-button" onClick={()=>setPreviewVisible(true)}><RotateCcw size={16}/>Replay preview</button></div>}</div><div className="preview-caption"><h3>A full-screen moment, just for you.</h3><p>Your message or image, filling the screen.</p></div></section>
    <ScheduleList items={items} selectedId={draft.id} onEdit={edit} onToggle={toggle} onDelete={remove} busy={busy}/>
    <PrinterStatusEditor queue={printerQueue}/>

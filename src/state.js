@@ -16,6 +16,8 @@ export function validateDraft(draft){if(!draft.title.trim())return 'Add a title 
 export function occurrenceAt(date){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}T${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;}
 
 export async function loadPrinterQueue(signal){return request('/api/printer-queue',{signal});}
+export async function loadPrinterSheet(signal){return request('/api/printer-queue/sheet',{signal});}
+export async function savePrinterSheet(url){return request('/api/printer-queue/sheet',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({url})});}
 export async function claimReadyPrint(id,source,signal){return (await request('/api/printer-queue',{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({id,source})})).claimed;}
 
 export async function updatePrintStatus(id,source,status,expectedStatus){return request('/api/printer-queue/status',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id,source,status,expectedStatus})});}
