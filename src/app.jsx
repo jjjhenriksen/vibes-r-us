@@ -1,30 +1,28 @@
 import { PrinterQueue,usePrinterQueue } from './printer-queue';
 import { scheduleLabel } from '../shared/schedule.js';
 import { useEffect,useRef,useState,useCallback } from 'react';
-import { Maximize2,Plus,RotateCcw,X,CheckCircle2,Monitor,Minimize2,Clock3 } from 'lucide-react';
+import { Maximize2,Plus,RotateCcw,X,CheckCircle2,Monitor,Clock3 } from 'lucide-react';
 import { Editor,ScheduleList } from './editor';
 import { Notification } from './notification';
 import { DEFAULTS,loadNotifications,saveNotifications,validateDraft,formatTime } from './state';
 import { useNotifications,unlockSound } from './use-notifications';
 import chapmanLogo from '../assets/chapman-logo.png';
 export function App(){
- const [items,setItems]=useState([]),[draft,setDraft]=useState({...DEFAULTS[0]}),[busy,setBusy]=useState(true),[error,setError]=useState(''),[status,setStatus]=useState(''),[previewVisible,setPreviewVisible]=useState(true),[mode,setMode]=useState(false),[fullScreen,setFullScreen]=useState(false);
+ const [items,setItems]=useState([]),[draft,setDraft]=useState({...DEFAULTS[0]}),[busy,setBusy]=useState(true),[error,setError]=useState(''),[status,setStatus]=useState(''),[previewVisible,setPreviewVisible]=useState(true),[mode,setMode]=useState(true),[fullScreen,setFullScreen]=useState(false),[manage,setManage]=useState(false);
  const statusTimer=useRef(null),storage=useRef([]),loadFailed=useRef(false),overlayDialog=useRef(null);
  const runner=useNotifications(items,setError);
  const printerQueue=usePrinterQueue(true,runner.enqueue);
  const reload=useCallback(async()=>{setBusy(true);try{const result=await loadNotifications();setItems(result.notifications);storage.current=result.notifications;loadFailed.current=false;setError('');return result.notifications;}catch(err){loadFailed.current=true;setError(err.message);return [];}finally{setBusy(false);}},[]);
  useEffect(()=>{let alive=true;loadNotifications().then(result=>{if(!alive)return;setItems(result.notifications);storage.current=result.notifications;if(result.notifications.length)setDraft({...result.notifications[0]});loadFailed.current=false;}).catch(err=>{if(alive){loadFailed.current=true;setError(err.message);}}).finally(()=>{if(alive)setBusy(false);});return()=>{alive=false;clearTimeout(statusTimer.current);};},[]);
- useEffect(()=>{const changed=()=>{setFullScreen(!!document.fullscreenElement);if(!document.fullscreenElement){setMode(false);runner.clear();}};document.addEventListener('fullscreenchange',changed);return()=>document.removeEventListener('fullscreenchange',changed);},[runner.clear]);
+ useEffect(()=>{const changed=()=>{setFullScreen(!!document.fullscreenElement);if(!document.fullscreenElement){runner.clear();}};document.addEventListener('fullscreenchange',changed);return()=>document.removeEventListener('fullscreenchange',changed);},[runner.clear]);
  useEffect(()=>{const dialog=overlayDialog.current;if(runner.active){if(!dialog.open)dialog.showModal();}else if(dialog.open)dialog.close();if(!runner.active&&!mode&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});},[runner.active,mode]);
- useEffect(()=>{const escape=event=>{if(event.key==='Escape'&&!runner.active)setMode(false);};window.addEventListener('keydown',escape);return()=>window.removeEventListener('keydown',escape);},[runner.active,runner.dismiss]);
- useEffect(()=>{if(mode)document.querySelector('.exit-mode')?.focus();},[mode]);
  function announce(text){setStatus(text);clearTimeout(statusTimer.current);statusTimer.current=setTimeout(()=>setStatus(''),6500);}
  function change(next){setDraft(previous=>typeof next==='function'?next(previous):next);setPreviewVisible(true);setError('');}
  const saved=items.find(item=>item.id===draft.id),dirty=!saved||['title','message','time','style','color','duration','sound','imageData','imageFit','scheduleType','weekdays','dates'].some(key=>JSON.stringify(draft[key])!==JSON.stringify(saved[key]));
  async function commit(next,message){if(loadFailed.current){setError('Reload your saved notifications before saving changes.');return false;}setBusy(true);setError('');try{const result=await saveNotifications(next);storage.current=result;setItems(result);announce(message);return true;}catch(err){setError(err.message);return false;}finally{setBusy(false);}}
  async function save(){const validation=validateDraft(draft);if(validation){setError(validation);return;}unlockSound();const nextDraft={...draft,title:draft.title.trim(),message:draft.message.trim(),enabled:true};const next=storage.current.some(item=>item.id===draft.id)?storage.current.map(item=>item.id===draft.id?nextDraft:item):[...storage.current,nextDraft];if(await commit(next,`Saved. Your notification is set for ${formatTime(draft.time)} · ${scheduleLabel(draft)}. Keep this site open.`))setDraft(nextDraft);}
  async function show(){const validation=validateDraft(draft);if(validation){setError(validation);return;}unlockSound();setError('');runner.show(draft);if(!document.fullscreenElement&&document.documentElement.requestFullscreen){try{await document.documentElement.requestFullscreen();}catch{announce('The alert fills this browser window. Open the website in a separate tab to allow full-screen viewing.');}}}
- async function enterMode(){unlockSound();setMode(true);if(document.documentElement.requestFullscreen){try{await document.documentElement.requestFullscreen();}catch{announce('Notification mode is ready in this browser window.');}}}
+ async function enterMode(){unlockSound();setManage(false);setMode(true);if(document.documentElement.requestFullscreen){try{await document.documentElement.requestFullscreen();}catch{announce('Notification mode is ready in this browser window.');}}}
  async function exitMode(){runner.clear();setMode(false);if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});}
  async function toggle(id,enabled){if(busy)return;await commit(storage.current.map(item=>item.id===id?{...item,enabled}:item),enabled?'Schedule enabled. Keep this website open.':'Schedule paused.');}
  async function remove(id){if(await commit(storage.current.filter(item=>item.id!==id),'Notification removed.'))if(draft.id===id)setDraft({...DEFAULTS[0],id:crypto.randomUUID(),title:'',message:'',enabled:false});}
@@ -38,7 +36,7 @@ export function App(){
    <div className="website-guidance"><Clock3 size={20}/><div><p>Keep this website open for scheduled alerts.</p><span>Notification mode fills your display. Alerts cannot appear over other apps or while this page is closed.</span></div>{loadFailed.current&&<button className="outline-button" onClick={reload}>Retry loading</button>}</div>
   </div></main>
   <div className={`status-message ${status?'visible':''}`} role="status" aria-live="polite">{status&&<><CheckCircle2 size={19}/><span>{status}</span><button aria-label="Dismiss status" onClick={()=>setStatus('')}><X size={17}/></button></>}</div>
-  {mode&&<section className="notification-mode" role="dialog" aria-modal="true" aria-label="Notification mode"><img className="mode-logo" src={chapmanLogo} alt="Chapman University"/><button className="exit-mode outline-button" onClick={exitMode}><Minimize2 size={17}/>Back to editor</button><PrinterQueue queue={printerQueue} scheduleCount={items.filter(item=>item.enabled).length} fullScreen={fullScreen}/></section>}
+  {mode&&<section className="notification-mode" role="dialog" aria-modal="true" aria-label="Notification mode"><div className="queue-app-header"><div className="queue-brand"><img className="mode-logo" src={chapmanLogo} alt="Chapman University"/></div><div className="queue-header-actions"><button className="queue-manage-button outline-button" aria-expanded={manage} onClick={()=>setManage(!manage)}>{manage?'Close controls':'Manage'}</button><button className="primary-button" onClick={enterMode}><Maximize2 size={17}/>{fullScreen?'Full screen on':'Full screen'}</button></div></div><PrinterQueue manage={manage} onEditNotifications={exitMode} queue={printerQueue} scheduleCount={items.filter(item=>item.enabled).length} fullScreen={fullScreen}/></section>}
   <dialog ref={overlayDialog} className="browser-overlay" aria-label="Full-screen notification" onCancel={event=>{event.preventDefault();runner.dismiss();}}>{runner.active&&<Notification key={runner.active.popupKey} notification={runner.active} onDismiss={runner.dismiss}/>}</dialog>
  </>;
 }

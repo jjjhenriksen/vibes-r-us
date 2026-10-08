@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Printer, RefreshCw, CheckCircle2, AlertCircle, Link2 } from 'lucide-react';
+import { RefreshCw, AlertCircle } from 'lucide-react';
 import { loadPrinterQueue, claimReadyPrint, updatePrintStatus } from './state';
-import { newlyReadyJobs, printReadyNotification } from '../shared/printer-queue.js';
+import { newlyReadyJobs, printReadyNotification, queueView } from '../shared/printer-queue.js';
 
 export function usePrinterQueue(enabled, onReady) {
   const [state, setState] = useState({ loading: false, data: null, error: '' });
@@ -51,27 +51,15 @@ export function usePrinterQueue(enabled, onReady) {
   return { ...state, refresh, update, updating };
 }
 
-export function PrinterQueue({ queue, scheduleCount, fullScreen }) {
-  const [page, setPage] = useState(0);
-  const [editing, setEditing] = useState(false), [changes, setChanges] = useState({});
+export function PrinterQueue({ queue, manage, onEditNotifications }) {
+  const [changes, setChanges] = useState({});
   const jobs = queue.data?.jobs ?? [], connected = queue.data?.configured;
-  const pages = Math.max(1, Math.ceil(jobs.length / 8));
-  useEffect(() => { setPage(0); }, [queue.data?.source, pages]);
-  useEffect(() => {
-    if (pages < 2 || editing) return;
-    const timer = setInterval(() => setPage(old => (old + 1) % pages), 12000);
-    return () => clearInterval(timer);
-  }, [pages, editing]);
-  const visiblePage = Math.min(page, pages - 1);
-  const ready = jobs.filter(job => job.ready).length;
-  return <div className="printer-dashboard">
-    <div className="queue-heading"><div><p className="queue-eyebrow">DCI LAB</p><h1>Sticker printer queue</h1><p className="queue-intro">Sticker orders, at a glance.</p></div><div className="queue-connection"><span className={`queue-indicator ${connected && !queue.error ? 'connected' : ''}`}/>{queue.error ? 'Update needed' : connected ? 'Connected to Google Sheets' : 'Awaiting Google Sheet'}<button className="outline-button" onClick={queue.refresh} disabled={queue.loading} aria-label="Refresh printer queue"><RefreshCw size={16} className={queue.loading ? 'queue-refreshing' : ''}/>{queue.loading ? 'Checking…' : 'Refresh'}</button></div></div>
-    <div className="queue-toolbar"><span>{queue.data?.canEdit ? 'Changes here are saved to the Google Sheet.' : 'Status editing will be available once sheet access is connected.'}</span><button className="outline-button" disabled={!connected || !queue.data?.canEdit || !!queue.updating || !!queue.error} onClick={() => { setEditing(!editing); setChanges({}); }}>{editing ? 'Done editing' : 'Edit statuses'}</button></div>
-    <div className="queue-summary"><div><span>In the queue</span><strong>{connected ? jobs.length : '—'}</strong></div><div><span>Ready to collect</span><strong>{connected ? ready : '—'}</strong><CheckCircle2 size={26}/></div><p>When your stickers are ready,<br/>a full-screen notification will appear.</p></div>
-    {queue.error && <div className="queue-error" role="alert"><AlertCircle size={20}/><div><strong>{queue.data?.updatedAt ? 'Showing the last successful update' : 'The queue could not be loaded'}</strong><p>{queue.error}</p></div></div>}
-    <section className="queue-board" aria-label="Live printer queue" aria-busy={queue.loading}>
-      {connected && jobs.length ? <><div className="queue-table-scroll"><table><thead><tr><th scope="col">Name</th><th scope="col">Sticker job</th><th scope="col">Printer</th><th scope="col">Status</th></tr></thead><tbody>{jobs.slice(visiblePage * 8, (visiblePage + 1) * 8).map(job => <tr className={job.ready ? 'ready-row' : ''} key={job.id}><th scope="row">{job.person}</th><td>{job.job || 'Sticker order'}</td><td>{job.printer || '—'}</td><td><span className={`print-status ${job.ready ? 'ready' : ''}`}>{job.ready && <CheckCircle2 size={18}/ >}{job.status}</span>{editing && <div className="status-edit"><label className="visually-hidden" htmlFor={`status-${job.id}`}>Status for {job.person} ({job.id})</label><select id={`status-${job.id}`} value={changes[job.id] ?? job.status} disabled={!!queue.updating || !!queue.error} onChange={event => setChanges(old => ({ ...old, [job.id]: event.target.value }))}>{[...new Set([job.status, ...(queue.data.statuses || [])])].map(status => <option key={status}>{status}</option>)}</select><button className="primary-button" disabled={!!queue.updating || !!queue.error || !changes[job.id] || changes[job.id] === job.status} onClick={async () => { if (await queue.update(job, changes[job.id])) setChanges(old => { const next = {...old}; delete next[job.id]; return next; }); }}>{queue.updating === job.id ? 'Saving…' : 'Save'}</button></div>}</td></tr>)}</tbody></table></div>{pages > 1 && <div className="queue-pagination"><span>Page {visiblePage + 1} of {pages} · rotates automatically</span><button className="outline-button" onClick={() => setPage(old => (old + 1) % pages)}>Next page</button></div>}</> : <div className="queue-empty">{connected ? <Printer size={52} strokeWidth={1.4}/> : <Link2 size={52} strokeWidth={1.4}/>}<h2>{queue.loading && !queue.data ? 'Checking the printer queue…' : connected ? 'The queue is clear.' : 'The lab’s queue is ready to connect.'}</h2><p>{connected ? 'New sticker orders will appear here as the Sheet changes.' : 'The site monitors the DCI Lab’s Google Sheet to display sticker orders and announce when they’re ready.'}</p>{!connected && <span>Google Sheet link and read access are still needed.</span>}</div>}
-    </section>
-    <footer className="queue-footer"><span>{connected ? queue.data.updatedAt ? `Last updated ${new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(new Date(queue.data.updatedAt))}${queue.error ? ' · out of date' : ' · checks every 15 seconds'}` : 'Checking for updates' : 'No live queue data connected yet'}</span><span>{scheduleCount} {scheduleCount === 1 ? 'notification schedule' : 'notification schedules'} active · {fullScreen ? 'Full screen' : 'Browser window'}</span></footer>
+  const view = queueView(jobs);
+  return <div className="printer-dashboard quiet-queue simple-queue">
+    <h1 className="visually-hidden">DCI Lab sticker queue</h1>
+    {queue.error && <div className="queue-error" role="alert"><AlertCircle size={20}/><div><strong>{queue.data?.updatedAt ? 'Showing the last update' : 'Queue unavailable'}</strong><p>{queue.error}</p></div></div>}
+    <div className="simple-queue-facts"><section aria-label="People in the queue"><h2>People in the queue</h2><strong aria-label={!connected ? 'Queue count unavailable' : undefined}>{connected ? view.waiting.length : '—'}</strong></section><section aria-label="Estimated wait"><h2>Estimated wait</h2><strong aria-label={!view.next?.estimatedWait ? 'Estimated wait unavailable' : undefined} className={!view.next?.estimatedWait ? 'unavailable' : ''}>{view.next?.estimatedWait || '—'}</strong></section></div>
+    {manage && <section className="status-manager" aria-label="Manage queue"><div className="manager-heading"><h2>Manage</h2><div className="manager-actions"><button className="outline-button" onClick={onEditNotifications}>Edit notifications</button><button className="outline-button" disabled={queue.loading} onClick={queue.refresh}><RefreshCw size={16}/>Refresh queue</button></div></div>{connected && queue.data?.canEdit ? <div className="queue-table-scroll"><table><thead><tr><th scope="col">Name</th><th scope="col">Sticker job</th><th scope="col">Status</th></tr></thead><tbody>{jobs.map(job=><tr key={job.id}><th scope="row">{job.person}</th><td>{job.job || 'Sticker order'}</td><td><div className="status-edit"><label className="visually-hidden" htmlFor={`status-${job.id}`}>Status for {job.person} ({job.id})</label><select id={`status-${job.id}`} value={changes[job.id] ?? job.status} disabled={!!queue.updating || !!queue.error} onChange={event=>setChanges(old=>({...old,[job.id]:event.target.value}))}>{[...new Set([job.status,...(queue.data.statuses||[])])].map(status=><option key={status}>{status}</option>)}</select><button className="primary-button" disabled={!!queue.updating || !!queue.error || !changes[job.id] || changes[job.id]===job.status} onClick={async()=>{if(await queue.update(job,changes[job.id]))setChanges(old=>{const next={...old};delete next[job.id];return next;});}}>{queue.updating===job.id?'Saving…':'Save'}</button></div></td></tr>)}</tbody></table></div> : <p className="manager-pending">Status editing will be available once the Sheet connection is ready.</p>}</section>}
+    <footer className="quiet-footer"><span className={`queue-indicator ${connected && !queue.error?'connected':''}`}/><span>{connected ? queue.error ? 'Last known queue · out of date' : 'Live from Google Sheets' : 'Awaiting the lab’s Google Sheet'}</span>{connected && <time dateTime={queue.data.updatedAt}>Updated {new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(new Date(queue.data.updatedAt))}</time>}</footer>
   </div>;
 }

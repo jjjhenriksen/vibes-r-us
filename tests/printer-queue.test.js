@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePrinterQueue, newlyReadyJobs, printReadyNotification } from '../shared/printer-queue.js';
+import { parsePrinterQueue, newlyReadyJobs, printReadyNotification, queueView } from '../shared/printer-queue.js';
 import { readPrinterQueue, printerQueueRoute } from '../worker/printer-queue.js';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -85,4 +85,11 @@ test('lab users can save statuses without a staff allowlist; invalid or stale re
 });
 test('blank sheet rows retain their real row offsets for status edits',()=>{
  const jobs=parsePrinterQueue([table[0],[],table[1]]);assert.equal(jobs[0].rowOffset,2);assert.equal(jobs[0].statusIndex,4);
+});
+
+test('queue count groups waiting people and reads their estimated waits directly from the Sheet',()=>{
+ const data=[['Job ID','Name','Status','Estimated wait','Person ID'],['a','First person','Printing','0 min','u1'],['b','Next person','Queued','12 min','u2'],['b2','Next person','Queued','12 min','u2'],['c','Another person','Queued','20 min','u3'],['d','Done person','Ready','','u4'],['e','Collected person','Collected','','u5']];
+ const jobs=parsePrinterQueue(data,{personKey:'Person ID'}),view=queueView(jobs);
+ assert.equal(view.waiting.length,2);assert.equal(view.next.person,'Next person');assert.equal(view.next.estimatedWait,'12 min');assert.equal(view.current.person,'First person');assert.equal(view.ready.length,1);
+ assert.equal(view.waiting[0].orders.length,2);assert.equal(queueView(parsePrinterQueue([table[0],[...table[1].slice(0,4),'Queued']])).next.estimatedWait,'');
 });
