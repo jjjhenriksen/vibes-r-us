@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, AlertCircle, ExternalLink } from 'lucide-react';
 import { loadPrinterQueue, claimReadyPrint, updatePrintStatus, loadPrinterSheet, savePrinterSheet } from './state';
 import { newlyReadyJobs, printReadyNotification, queueView, estimatedQueueWait } from '../shared/printer-queue.js';
+import { ROLANDO_LABELS } from '../shared/rolando-status.js';
 
 export function usePrinterQueue(enabled, onReady) {
   const [state, setState] = useState({ loading: false, data: null, error: '' });
@@ -23,7 +24,7 @@ export function usePrinterQueue(enabled, onReady) {
         if (source !== data.source) previous = null;
         source = data.source;
         const retry = new Set();
-        for (const job of data.printerDown ? [] : newlyReadyJobs(previous, data.jobs)) {
+        for (const job of data.printerPaused || data.printerDown ? [] : newlyReadyJobs(previous, data.jobs)) {
           try {
             if (await claimReadyPrint(job.id, data.source, controller.signal) && alive) onReady(printReadyNotification(job));
           } catch (error) { if (controller.signal.aborted) return; retry.add(job.id); }
@@ -51,16 +52,25 @@ export function usePrinterQueue(enabled, onReady) {
   return { ...state, refresh, update, updating };
 }
 
-export function PrinterQueue({ queue }) {
+export function PrinterQueue({ queue, bubblesPaused = false }) {
   const jobs = queue.data?.jobs ?? [], connected = queue.data?.configured;
   const view = queueView(jobs);
-  const estimate = estimatedQueueWait(jobs, queue.data?.printerDown);
-  return <div className="printer-dashboard quiet-queue simple-queue">
+  const printerStatus = queue.data?.printerStatus || (queue.data?.printerDown ? 'down' : 'available');
+  const paused = printerStatus !== 'available';
+  const estimate = estimatedQueueWait(jobs, paused);
+  return <div className={`printer-dashboard quiet-queue simple-queue rolando-rest ${bubblesPaused ? 'bubbles-paused' : ''}`}>
+    <div className="rest-bubbles" aria-hidden="true"><span/><span/><span/><span/></div>
     <h1 className="visually-hidden">DCI Lab sticker queue</h1>
     {queue.error && <div className="queue-error" role="alert"><AlertCircle size={20}/><div><strong>{queue.data?.updatedAt ? 'Showing the last update' : 'Queue unavailable'}</strong><p>{queue.error}</p></div></div>}
-    {connected ? queue.data?.printerDown ? <div className="queue-connection-pending printer-down-display"><h2>Printer out of order</h2></div> : <div className="simple-queue-facts"><section aria-label="People in the queue"><h2 className="visually-hidden">People waiting</h2><p className="queue-count-sentence"><strong>{view.waiting.length}</strong><span>{view.waiting.length === 1 ? 'person is waiting' : 'people are waiting'}</span></p></section><section aria-label="Estimated wait"><h2>Estimated wait</h2><strong className={`wait-in-words ${estimate.reason !== 'calculated' ? 'unavailable' : ''}`}>{estimate.text}</strong></section></div> : <div className="queue-connection-pending"><h2>{queue.loading && !queue.error ? 'Loading the sticker queue…' : 'The sticker queue isn’t connected yet.'}</h2><p>Waiting for the DCI Lab’s Google Sheet.</p></div>}
-
-    {connected && !queue.data?.printerDown && <footer className="quiet-footer"><span>{queue.error ? 'The displayed queue may be out of date.' : 'Sticker queue · updates automatically'}</span></footer>}
+    {connected ? paused ? <div className="queue-connection-pending printer-down-display" role="status"><h2>{ROLANDO_LABELS[printerStatus]}</h2></div> : <div className="rolando-live">
+      <section className={`rolando-current ${view.current ? 'has-current-job' : ''}`} aria-label="Current job" aria-live="polite" aria-atomic="true">
+        <p className="rolando-eyebrow">{view.current ? 'Rolando is printing for' : 'Rolando'}</p>
+        <h2>{view.current ? view.current.person : view.servingConflict ? 'Current job needs updating' : 'Ready to print'}</h2>
+        {view.current?.job && <p className="rolando-job">{view.current.job}</p>}
+      </section>
+      <div className="simple-queue-facts"><section aria-label="People in the queue"><h2 className="visually-hidden">People waiting</h2><p className="queue-count-sentence"><strong>{view.waiting.length}</strong><span>{view.waiting.length === 1 ? 'person is waiting' : 'people are waiting'}</span></p></section><section aria-label="Estimated wait"><h2>Estimated wait</h2><strong className={`wait-in-words ${estimate.reason !== 'calculated' ? 'unavailable' : ''}`}>{estimate.text}</strong></section></div>
+    </div> : <div className="queue-connection-pending"><h2>{queue.loading && !queue.error ? 'Loading the sticker queue…' : 'The sticker queue isn’t connected yet.'}</h2><p>Waiting for the DCI Lab’s Google Sheet.</p></div>}
+    {connected && !paused && queue.error && <footer className="quiet-footer"><span>The displayed queue may be out of date.</span></footer>}
   </div>;
 }
 
@@ -84,6 +94,7 @@ export function PrinterSheetSettings({ queue }) {
     <form onSubmit={save}><label htmlFor="printer-sheet-link">Google Sheet link</label><div className="sheet-link-controls"><input id="printer-sheet-link" type="url" placeholder="Paste the DCI Lab’s Google Sheet link" value={link} onChange={event => { setLink(event.target.value); setMessage(''); }} required maxLength={2000} disabled={loading || saving}/><button className="primary-button" disabled={loading || saving || !link.trim() || link===saved}>{saving ? 'Saving…' : 'Save link'}</button></div></form>
     <p className="sheet-link-help">{loading ? 'Loading the saved link…' : queue.data?.configured ? 'The site monitors this Sheet for queue updates.' : 'Save the link here. Live queue updates need the lab’s Sheet connection to be set up.'}</p>
     <p className="sheet-link-help">Wait for someone joining now = total Est. Time for waiting prints + the Serving print’s listed time. Enter minutes per print in the Sheet; update the Serving time as the print progresses.</p>
+    <details className="rolando-sheet-help"><summary>Rolando’s status</summary><p>In the Sheet’s Status column, use <strong>Printer Down</strong>, <strong>Being worked on</strong>, <strong>Workshop</strong>, or <strong>Being used by staff</strong>. These pause the queue display and call-up alerts. A later <strong>Available</strong>, <strong>Serving</strong>, or <strong>Completed</strong> row returns Rolando to service. Waiting rows don’t change his status.</p></details>
     {queue.data?.configured && !queue.data?.printerDown && estimatedQueueWait(queue.data.jobs).reason === 'multiple-serving' && <p className="sheet-link-error">More than one person is marked Serving. Mark only the current person Serving so the wait can be estimated.</p>}
     {message && <p className="sheet-link-result" role="status">{message}</p>}
     {error && <div className="sheet-link-error" role="alert"><p>{error}</p>{!saved && !link && <button className="outline-button" disabled={loading} onClick={() => setRetry(value => value + 1)}>Try again</button>}</div>}

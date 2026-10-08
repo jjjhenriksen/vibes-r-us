@@ -1,3 +1,5 @@
+import { rolandoMarker } from './rolando-status.js';
+
 export function parsePrinterQueue(values, mapping = {}) {
   if (!Array.isArray(values) || values.some(row => !Array.isArray(row))) throw new Error('The queue sheet returned an unreadable table.');
   if (!values.length) return [];
@@ -19,6 +21,7 @@ export function parsePrinterQueue(values, mapping = {}) {
     if (!row.some(value => String(value ?? '').trim())) return null;
     const get = key => String(row[index[key]] ?? '').trim();
     const id = get('id'), person = get('person'), status = get('status');
+    if (rolandoMarker(status, mapping)) return null;
     if (!id || id.length > 128 || !person || person.length > 120 || (!status && columns.allowBlankStatus !== true) || status.length > 80) throw new Error('Each queue row needs a unique Job ID, name, and status.');
     if (ids.has(id)) throw new Error('Each print needs its own unique Job ID. Duplicate IDs were found.');
     ids.add(id);
@@ -47,9 +50,9 @@ export function queueView(jobs) {
     }
     return [...groups.values()];
   }
-  const served = people(jobs.filter(job => job.serving && !job.ready));
+  const served = people(jobs.filter(job => job.serving));
   const waiting = people(jobs.filter(job => job.waiting && !job.serving && !job.ready));
-  return { current: served[0] || null, next: waiting.find(job => job.upNext) || waiting[0] || null, waiting, ready: people(jobs.filter(job => job.ready)), servingConflict: served.length > 1 };
+  return { current: served.length === 1 ? served[0] : null, next: waiting.find(job => job.upNext) || waiting[0] || null, waiting, ready: people(jobs.filter(job => job.ready)), servingConflict: served.length > 1 };
 }
 
 export function readableWait(value) {
@@ -75,7 +78,7 @@ function printMinutes(value) {
 }
 
 export function estimatedQueueWait(jobs, printerDown = false) {
-  if (printerDown) return { text: 'Printer out of order', reason: 'down' };
+  if (printerDown) return { text: 'Rolando is out of service', reason: 'down' };
   const waiting = jobs.filter(job => job.waiting && !job.serving && !job.ready);
   const serving = jobs.filter(job => job.serving);
   if (new Set(serving.map(job => job.personKey || job.person.toLowerCase())).size > 1) return { text: 'Not available yet', reason: 'multiple-serving' };

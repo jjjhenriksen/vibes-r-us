@@ -1,7 +1,7 @@
 import { PrinterQueue,PrinterStatusEditor,PrinterSheetSettings,usePrinterQueue } from './printer-queue';
 import { scheduleLabel } from '../shared/schedule.js';
 import { useEffect,useRef,useState,useCallback } from 'react';
-import { Maximize2,Plus,RotateCcw,X,CheckCircle2,Monitor,Clock3 } from 'lucide-react';
+import { Maximize2,Plus,RotateCcw,X,CheckCircle2,Monitor,Clock3,CirclePause,CirclePlay } from 'lucide-react';
 import { Editor,ScheduleList } from './editor';
 import { Notification } from './notification';
 import { DEFAULTS,loadNotifications,saveNotifications,validateDraft,formatTime } from './state';
@@ -10,6 +10,7 @@ import chapmanLogo from '../assets/chapman-logo.png';
 const freshDraft=()=>({...DEFAULTS[0],id:crypto.randomUUID(),title:'',message:'',enabled:false});
 export function App(){
  const [items,setItems]=useState([]),[draft,setDraft]=useState(freshDraft),[editingId,setEditingId]=useState(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[status,setStatus]=useState(''),[previewVisible,setPreviewVisible]=useState(true),[mode,setMode]=useState(true),[fullScreen,setFullScreen]=useState(false);
+ const [bubblesPaused,setBubblesPaused]=useState(false);
  const statusTimer=useRef(null),storage=useRef([]),loadFailed=useRef(false),overlayDialog=useRef(null);
  const runner=useNotifications(items,setError);
  const printerQueue=usePrinterQueue(true,runner.enqueue);
@@ -47,7 +48,7 @@ export function App(){
    <div className="website-guidance"><Clock3 size={20}/><div><p>Keep this website open for scheduled alerts.</p><span>Notification mode fills your display. Alerts cannot appear over other apps or while this page is closed.</span></div>{loadFailed.current&&<button className="outline-button" onClick={reload}>Retry loading</button>}</div>
   </div></main>
   <div className={`status-message ${status?'visible':''}`} role="status" aria-live="polite">{status&&<><CheckCircle2 size={19}/><span>{status}</span><button aria-label="Dismiss status" onClick={()=>setStatus('')}><X size={17}/></button></>}</div>
-  {mode&&<section className="notification-mode" role="dialog" aria-modal="true" aria-label="Notification mode"><div className="queue-app-header"><div className="queue-brand"><img className="mode-logo" src={chapmanLogo} alt="Chapman University"/><span className="queue-app-name">Vibes-R-Us</span></div><div className="queue-header-actions"><button className="queue-manage-button outline-button" onClick={exitMode}>Manage</button><button className="primary-button" onClick={enterMode}><Maximize2 size={17}/>{fullScreen?'Full screen on':'Full screen'}</button></div></div><PrinterQueue queue={printerQueue}/></section>}
+  {mode&&<section className="notification-mode" role="dialog" aria-modal="true" aria-label="Notification mode"><div className="queue-app-header"><div className="queue-brand"><img className="mode-logo" src={chapmanLogo} alt="Chapman University"/><span className="queue-app-name">Vibes-R-Us</span></div><div className="queue-header-actions"><button className="bubble-motion-button" aria-label={bubblesPaused?'Resume bubbles':'Pause bubbles'} title={bubblesPaused?'Resume bubbles':'Pause bubbles'} onClick={()=>setBubblesPaused(value=>!value)}>{bubblesPaused?<CirclePlay size={20}/>:<CirclePause size={20}/>}</button><button className="queue-manage-button outline-button" onClick={exitMode}>Manage</button><button className="primary-button" onClick={enterMode}><Maximize2 size={17}/>{fullScreen?'Full screen on':'Full screen'}</button></div></div><PrinterQueue queue={printerQueue} bubblesPaused={bubblesPaused||!!runner.active}/></section>}
   <dialog ref={overlayDialog} className="browser-overlay" aria-label="Full-screen notification" onCancel={event=>{event.preventDefault();runner.dismiss();}}>{runner.active&&<Notification key={runner.active.popupKey} notification={runner.active} onDismiss={runner.dismiss}/>}</dialog>
  </>;
 }

@@ -1,3 +1,5 @@
+import { rolandoMarker, rolandoStatus } from '../shared/rolando-status.js';
+
 export function parseSheetCsv(text) {
   if (text.length > 1000000) throw new Error('The queue Sheet is too large to read.');
   const rows = [], row = []; let cell = '', quoted = false;
@@ -27,7 +29,7 @@ export async function publicQueueRows(values, mapping) {
   if ([idIndex,personIndex,statusIndex].includes(-1)) return values;
   const ignored = mapping.ignoredStatuses || [];
   if (!Array.isArray(ignored) || ignored.some(value => typeof value !== 'string')) throw new Error('Check the ignored queue statuses.');
-  const active = values.slice(1).filter(row => row.some(value => String(value || '').trim()) && !ignored.some(status => status.toLowerCase() === String(row[statusIndex] || '').trim().toLowerCase()));
+  const active = values.slice(1).filter(row => row.some(value => String(value || '').trim()) && !rolandoMarker(row[statusIndex], mapping) && !ignored.some(status => status.toLowerCase() === String(row[statusIndex] || '').trim().toLowerCase()));
   return [values[0], ...await Promise.all(active.map(async row => {
     const next = [...row];
     if (!row[idIndex] || !row[personIndex]) return next;
@@ -39,15 +41,5 @@ export async function publicQueueRows(values, mapping) {
 }
 
 export function printerIsDown(values, mapping = {}) {
-  const index = values[0]?.findIndex(value => String(value).trim().toLowerCase() === (mapping.status || 'Status').toLowerCase());
-  if (index == null || index < 0) return false;
-  const down = (mapping.downValue || 'Printer Down').toLowerCase();
-  const operating = [mapping.servingValue || 'Printing',mapping.readyValue || 'Ready','Completed'].map(value => value.trim().toLowerCase());
-  // New waiting rows do not clear an outage. A later serving/completed entry does.
-  for (let row = values.length - 1; row > 0; row--) {
-    const status = String(values[row][index] || '').trim().toLowerCase();
-    if (status === down) return true;
-    if (operating.includes(status)) return false;
-  }
-  return false;
+  return rolandoStatus(values, mapping) === 'down';
 }
