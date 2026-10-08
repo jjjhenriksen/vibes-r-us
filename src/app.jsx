@@ -36,6 +36,6 @@ export function App(){
   </div></main>
   <div className={`status-message ${status?'visible':''}`} role="status" aria-live="polite">{status&&<><CheckCircle2 size={19}/><span>{status}</span><button aria-label="Dismiss status" onClick={()=>setStatus('')}><X size={17}/></button></>}</div>
   {mode&&<section className="notification-mode" aria-label="Notification mode"><img className="mode-logo" src={chapmanLogo} alt="Chapman University"/><button className="exit-mode outline-button" onClick={exitMode}><Minimize2 size={17}/>Back to editor</button><div className="waiting-content"><Bell size={72} strokeWidth={1.3}/><h1>Ready for your next notification.</h1><p>{items.filter(item=>item.enabled).length?`${items.filter(item=>item.enabled).length} ${items.filter(item=>item.enabled).length===1?'schedule is':'schedules are'} active. Keep this screen open.`:'No active schedules yet. Return to the editor to save one.'}</p><span>{fullScreen?'Full-screen viewing is on.':'Viewing in this browser window.'}</span></div></section>}
-  <dialog ref={overlayDialog} className="browser-overlay" aria-label="Full-screen notification" onCancel={event=>{event.preventDefault();runner.dismiss();}}>{runner.active&&<Notification notification={runner.active} onDismiss={runner.dismiss}/>}</dialog>
+  <dialog ref={overlayDialog} className="browser-overlay" aria-label="Full-screen notification" onCancel={event=>{event.preventDefault();runner.dismiss();}}>{runner.active&&<Notification key={runner.active.popupKey} notification={runner.active} onDismiss={runner.dismiss}/>}</dialog>
  </>;
 }

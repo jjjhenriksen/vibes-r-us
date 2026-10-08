@@ -7,7 +7,7 @@ function playSound(){if(!audio||audio.state!=='running')return;const oscillator=
 export function useNotifications(items,onError){
  const [active,setActive]=useState(null),queue=useRef([]),activeRef=useRef(null),currentItems=useRef(items),seen=useRef(new Map()),pending=useRef(new Set()),mounted=useRef(true);
  currentItems.current=items;
- const display=useCallback(item=>{activeRef.current=item;setActive(item);if(item?.sound)playSound();},[]);
+ const display=useCallback(item=>{const popup=item?{...item,popupKey:crypto.randomUUID()}:null;activeRef.current=popup;setActive(popup);if(popup?.sound)playSound();},[]);
  const dismiss=useCallback(()=>display(queue.current.shift()||null),[display]);
  const clear=useCallback(()=>{queue.current=[];display(null);},[display]);
  const show=useCallback(item=>{queue.current=[];display({...item});},[display]);

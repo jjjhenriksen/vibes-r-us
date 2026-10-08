@@ -4,7 +4,7 @@ Chapman-branded notifications with a visual editor, weekday and calendar-date sc
 
 ## Using the website
 
-Create a notification, choose Every day, Selected weekdays, or Specific calendar dates, then enter its time, and choose **Save & schedule**. Images automatically hide the title and message; the title is used only to identify the saved schedule. All text popups use the Bold style. Selected weekdays repeat weekly; specific dates appear once at the chosen time on each date. Supported image formats are PNG, JPG, WebP, and GIF, up to 10 MB. Choose Fit entire image or Fill screen (crop).
+Create a notification, choose Every day, Selected weekdays, or Specific calendar dates, then enter its time, and choose **Save & schedule**. Images automatically hide the title and message; the title is used only to identify the saved schedule. All text popups use the Bold style. The bell briefly rings when a text popup appears, respecting reduced-motion preferences. Selected weekdays repeat weekly; specific dates appear once at the chosen time on each date. Supported image formats are PNG, JPG, WebP, and GIF, up to 10 MB. Choose Fit entire image or Fill screen (crop).
 
 Use **Show now** for an immediate alert, or **Notification mode** to keep your display ready for scheduled alerts. Press Escape or click Dismiss to close an alert. Schedules use your device's local time, and the page must stay open. Browsers cannot make a closed website display an alert, or automatically cover another app. Browser throttling or a sleeping device may prevent a scheduled alert; keep notification mode visible and your device awake.
 
