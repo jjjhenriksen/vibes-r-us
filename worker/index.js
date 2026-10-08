@@ -1,3 +1,4 @@
+import { normalizeSchedule, validateSchedule, isScheduledOccurrence, isCalendarDate } from '../shared/schedule.js';
 import { PAGE } from './page.generated.js';
 const COLORS=['#a50034','#00966c','#009ca6','#231f20'];
 const ID=/^[a-zA-Z0-9-]{1,80}$/;
@@ -7,12 +8,14 @@ function validate(value){
  if(!value||typeof value.id!=='string'||!ID.test(value.id)||typeof value.title!=='string'||!value.title.trim()||value.title.length>80)fail('Add a title of up to 80 characters.');
  if(typeof value.message!=='string'||value.message.length>400)fail('Messages can have up to 400 characters.');
  if(!COLORS.includes(value.color)||!['soft','bold','minimal'].includes(value.style)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(value.time)||![0,15,30,60,120].includes(value.duration))fail('Choose a valid appearance, time, and duration.');
+ const scheduleError=validateSchedule(value);if(scheduleError)fail(scheduleError);
+ const schedule=normalizeSchedule(value);
  const imageData=value.imageData||'';
  if(typeof imageData!=='string'||(imageData&&!/^\/api\/images\/[a-f0-9-]{36}$/.test(imageData)))fail('Upload an image before saving it.');
  if(!['contain','cover'].includes(value.imageFit||'contain'))fail('Choose a valid image fit.');
- return {id:value.id,title:value.title.trim(),message:value.message.trim(),style:value.style,color:value.color,time:value.time,duration:value.duration,enabled:value.enabled===true,sound:value.sound===true,imageData,imageFit:value.imageFit||'contain',imageOnly:!!imageData};
+ return {id:value.id,title:value.title.trim(),message:value.message.trim(),style:value.style,...schedule,color:value.color,time:value.time,duration:value.duration,enabled:value.enabled===true,sound:value.sound===true,imageData,imageFit:value.imageFit||'contain',imageOnly:!!imageData};
 }
-async function list(env,user){const {results}=await env.DB.prepare('SELECT payload,last_fired FROM notifications WHERE user_id = ? ORDER BY rowid').bind(user).all();return results.map(row=>({...JSON.parse(row.payload),lastFired:row.last_fired}));}
+async function list(env,user){const {results}=await env.DB.prepare('SELECT payload,last_fired FROM notifications WHERE user_id = ? ORDER BY rowid').bind(user).all();return results.map(row=>{const item=JSON.parse(row.payload);return {...item,...normalizeSchedule(item),lastFired:row.last_fired};});}
 async function api(request,env,user,url){
  if(!env.DB||!env.IMAGES)fail('Saved notifications are temporarily unavailable. Please try again.',503);
  if(url.pathname==='/api/notifications'&&request.method==='GET')return json({notifications:await list(env,user)});
@@ -45,7 +48,11 @@ async function api(request,env,user,url){
  }
  if(url.pathname==='/api/claim'&&request.method==='POST'){
    const {id,occurrence}=await request.json();if(typeof id!=='string'||!ID.test(id)||typeof occurrence!=='string'||!/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/.test(occurrence))fail('Invalid notification occurrence.');
-   const result=await env.DB.prepare("UPDATE notifications SET last_fired = ? WHERE user_id = ? AND id = ? AND json_extract(payload,'$.enabled') = 1 AND json_extract(payload,'$.time') = ? AND (last_fired IS NULL OR last_fired != ?)").bind(occurrence,user,id,occurrence.slice(11),occurrence).run();
+   if(!isCalendarDate(occurrence.slice(0,10)))fail('Invalid notification date.');
+   const row=await env.DB.prepare('SELECT payload FROM notifications WHERE user_id = ? AND id = ?').bind(user,id).first();
+   if(!row||!isScheduledOccurrence(JSON.parse(row.payload),occurrence))return json({claimed:false});
+   // Match the exact saved payload so a concurrent schedule edit cannot claim stale settings.
+   const result=await env.DB.prepare("UPDATE notifications SET last_fired = ? WHERE user_id = ? AND id = ? AND payload = ? AND (last_fired IS NULL OR last_fired != ?)").bind(occurrence,user,id,row.payload,occurrence).run();
    return json({claimed:result.meta.changes===1});
  }
  return json({error:'Not found.'},404);

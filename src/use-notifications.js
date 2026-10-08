@@ -1,3 +1,4 @@
+import { isScheduledOccurrence } from '../shared/schedule.js';
 import { useEffect,useRef,useState,useCallback } from 'react';
 import { claimNotification, occurrenceAt } from './state';
 let audio;
@@ -10,8 +11,8 @@ export function useNotifications(items,onError){
  const dismiss=useCallback(()=>display(queue.current.shift()||null),[display]);
  const clear=useCallback(()=>{queue.current=[];display(null);},[display]);
  const show=useCallback(item=>{queue.current=[];display({...item});},[display]);
- useEffect(()=>{mounted.current=true;async function tick(){const occurrence=occurrenceAt(new Date()),time=occurrence.slice(11);
-   for(const item of currentItems.current){const key=`${item.id}:${occurrence}`;if(!item.enabled||item.time!==time||item.lastFired===occurrence||seen.current.get(key)>Date.now()||pending.current.has(key))continue;
+ useEffect(()=>{mounted.current=true;async function tick(){const occurrence=occurrenceAt(new Date());
+   for(const item of currentItems.current){const key=`${item.id}:${occurrence}`;if(!isScheduledOccurrence(item,occurrence)||item.lastFired===occurrence||seen.current.get(key)>Date.now()||pending.current.has(key))continue;
     pending.current.add(key);
     try{const claimed=await claimNotification(item.id,occurrence);seen.current.set(key,Date.now()+24*60*60*1000);if(claimed&&mounted.current){if(activeRef.current)queue.current.push({...item});else display({...item});}}
     catch(error){seen.current.set(key,Date.now()+10000);if(mounted.current)onError(error.message);}finally{pending.current.delete(key);}

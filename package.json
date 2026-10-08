@@ -9,7 +9,9 @@
     "build": "node scripts/build.mjs",
     "validate": "node scripts/validate-artifact.mjs",
     "db:generate": "drizzle-kit generate",
-    "db:local": "wrangler d1 migrations apply DB --local"
+    "db:local": "wrangler d1 migrations apply DB --local",
+    "test": "node --test tests/*.test.js",
+    "test:api": "node tests/api-local.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

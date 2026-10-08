@@ -1,12 +1,22 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { Bell, Clock3, Eye, Save, Check, Upload, X, Trash2 } from 'lucide-react';
-import { COLORS, uploadImage } from './state';
+import { COLORS, uploadImage, formatTime } from './state';
+import { WEEKDAYS, isCalendarDate, formatCalendarDate, scheduleLabel } from '../shared/schedule.js';
 export function Switch({ checked, onChange, label }) {
   return <button type="button" role="switch" aria-checked={checked} aria-label={label} className={`switch ${checked ? 'checked' : ''}`} onClick={() => onChange(!checked)}><span/></button>;
 }
 export function Editor({ draft, onChange, onSave, onShow, onError, busy, error, dirty }) {
   const imageInput = useRef(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [pendingDate, setPendingDate] = useState('');
+  useEffect(() => setPendingDate(''), [draft.id]);
+  function addDate() {
+    if (!isCalendarDate(pendingDate)) { onError('Choose a calendar date to add.'); return; }
+    const dates = [...new Set([...(draft.dates || []), pendingDate])].sort();
+    if (dates.length > 100) { onError('You can add up to 100 calendar dates.'); return; }
+    onChange({ ...draft, dates });
+    setPendingDate('');
+  }
   async function upload(event) {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -30,8 +40,12 @@ export function Editor({ draft, onChange, onSave, onShow, onError, busy, error, 
     </div>
     <fieldset className="style-field"><legend>Style</legend><div className="style-options">{['soft', 'bold', 'minimal'].map(style => <button key={style} type="button" className={draft.style === style ? 'selected' : ''} aria-pressed={draft.style === style} disabled={!!draft.imageData} onClick={() => set('style', style)}>{style[0].toUpperCase() + style.slice(1)}</button>)}</div></fieldset>
     <fieldset className="color-field"><legend>Accent color</legend><div className="swatches">{COLORS.map(color => <button type="button" key={color.value} className={`swatch ${draft.color === color.value ? 'selected' : ''}`} aria-label={color.name} aria-pressed={draft.color === color.value} disabled={!!draft.imageData} style={{ '--swatch': color.value }} onClick={() => set('color', color.value)}>{draft.color === color.value && <Check size={17}/>}</button>)}</div></fieldset>
-    <div className="schedule-controls"><h2>Set the time</h2>
-      <div className="setting"><label htmlFor="time">Every day at</label><div><input id="time" type="time" value={draft.time} onInput={event => set('time', event.target.value)} onChange={event => set('time', event.target.value)} onBlur={event => set('time', event.target.value)}/><p className="help">Uses your device’s local time</p></div></div>
+    <div className="schedule-controls"><h2>When should it appear?</h2>
+      <div className="field"><label htmlFor="schedule-type">Schedule</label><select id="schedule-type" value={draft.scheduleType || 'daily'} onChange={event => set('scheduleType', event.target.value)}><option value="daily">Every day</option><option value="weekly">Selected weekdays</option><option value="dates">Specific calendar dates</option></select></div>
+      {draft.scheduleType === 'weekly' && <fieldset className="weekday-field"><legend>Choose days</legend><div className="weekday-options">{WEEKDAYS.map(day => { const selected = (draft.weekdays || []).includes(day.value); return <button key={day.value} type="button" aria-label={day.name} aria-pressed={selected} className={selected ? 'selected' : ''} onClick={() => set('weekdays', selected ? draft.weekdays.filter(value => value !== day.value) : [...(draft.weekdays || []), day.value].sort((a, b) => a - b))}>{day.short}</button>; })}</div><p className="help">Repeats each week on your selected days</p></fieldset>}
+      {draft.scheduleType === 'dates' && <div className="calendar-field"><label htmlFor="calendar-date">Add calendar dates</label><div className="date-entry"><input id="calendar-date" type="date" value={pendingDate} onInput={event => setPendingDate(event.target.value)} onChange={event => setPendingDate(event.target.value)}/><button type="button" className="outline-button" onClick={addDate}>Add date</button></div><div className="date-chips">{(draft.dates || []).map(date => <span className="date-chip" key={date}>{formatCalendarDate(date)}<button type="button" aria-label={`Remove ${formatCalendarDate(date)}`} onClick={() => set('dates', draft.dates.filter(value => value !== date))}><X size={14}/></button></span>)}</div><p className="help">Appears once on each date, at the time below</p></div>}
+
+      <div className="setting"><label htmlFor="time">Time</label><div><input id="time" type="time" value={draft.time} onInput={event => set('time', event.target.value)} onChange={event => set('time', event.target.value)} onBlur={event => set('time', event.target.value)}/><p className="help">Uses your device’s local time</p></div></div>
       <div className="setting"><span>Screen</span><span className="screen-setting">This browser window</span></div>
       <div className="setting"><label htmlFor="duration">Auto-dismiss</label><select id="duration" value={draft.duration} onChange={event => set('duration', Number(event.target.value))}><option value={0}>Until dismissed</option><option value={15}>After 15 seconds</option><option value={30}>After 30 seconds</option><option value={60}>After 1 minute</option><option value={120}>After 2 minutes</option></select></div>
       <div className="sound-setting"><label id="sound-label">Play a sound</label><Switch checked={draft.sound} onChange={checked => set('sound', checked)} label="Play a sound"/></div>
@@ -44,7 +58,7 @@ export function ScheduleList({ items, selectedId, onEdit, onToggle, onDelete, bu
   return <section className="schedule-list panel" aria-labelledby="schedules-title">
     <div className="list-heading"><h2 id="schedules-title">Scheduled notifications</h2><p>Runs while this website stays open</p></div>
     {!items.length ? <div className="empty-state"><Clock3 size={24}/><p>Your first full-screen moment starts here.</p><span>Write a message, pick a time, and save it.</span></div> : <div className="schedule-rows">{items.map(item => <div className={`schedule-row ${selectedId === item.id ? 'active-row' : ''}`} key={item.id}>
-      <button className="schedule-edit" onClick={() => onEdit(item)} aria-label={`Edit ${item.title}`}><span className="schedule-icon" style={{ color: item.color, background: `color-mix(in srgb, ${item.color} 10%, white)` }}><Bell size={24} strokeWidth={1.6}/></span><span className="schedule-title">{item.title}</span><span className="schedule-time">Every day · {new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(`2026-01-01T${item.time}:00`))}</span></button>
+      <button className="schedule-edit" onClick={() => onEdit(item)} aria-label={`Edit ${item.title}`}><span className="schedule-icon" style={{ color: item.color, background: `color-mix(in srgb, ${item.color} 10%, white)` }}><Bell size={24} strokeWidth={1.6}/></span><span className="schedule-title">{item.title}</span><span className="schedule-time">{scheduleLabel(item)} · {formatTime(item.time)}</span></button>
       <Switch checked={item.enabled} label={`${item.enabled ? 'Pause' : 'Enable'} ${item.title}`} onChange={checked => onToggle(item.id, checked)}/>
       <button className="icon-button delete-button" title="Delete notification" aria-label={`Delete ${item.title}`} disabled={busy} onClick={() => onDelete(item.id)}><Trash2 size={16}/></button>
     </div>)}</div>}
