@@ -66,7 +66,7 @@ export default {async fetch(request,env){
  if(url.pathname.startsWith('/api/')){
   const user=request.headers.get('oai-authenticated-user-id');if(!user)return json({error:'Sign in to save your notifications.'},401);
   if(!['GET','HEAD'].includes(request.method)){const origin=request.headers.get('origin');if(origin&&origin!==url.origin)return json({error:'Please use the notification editor to make changes.'},403);}
-  try{return await api(request,env,user,url);}catch(error){if(!error.status)console.error('Pop Studio storage error:',error.message);return json({error:error.status?error.message:'Could not access your saved notifications. Please try again.'},error.status||503);}
+  try{return await api(request,env,user,url);}catch(error){if(!error.status)console.error('Vibes-R-Us storage error:',error.message);return json({error:error.status?error.message:'Could not access your saved notifications. Please try again.'},error.status||503);}
  }
  if(url.pathname!=='/')return new Response('Not found',{status:404});
  const nonce=crypto.randomUUID();

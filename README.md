@@ -1,4 +1,4 @@
-# Pop Studio website
+# Vibes-R-Us website
 
 Chapman-branded notifications with a visual editor, weekday and calendar-date schedules, image uploads, and full-screen notification mode.
 
@@ -67,8 +67,10 @@ Creating and editing are distinct: Manage opens a fresh New notification form; S
 
 ## GitHub repository
 
-This private repository contains the application's source and reconstructed feature-level Conventional Commit history. Import commit bodies identify the original managed Site snapshots; the import does not rewrite the live Site's checkout or original history. The final application files match the deployed source at `ec7a8444719e2d960977606098f5dd65d433bd29`.
+This private repository contains the application's source and reconstructed feature-level Conventional Commit history. Import commit bodies identify the original managed Site snapshots; the import does not rewrite the live Site's checkout or original history. The initial import matched the deployed source at `ec7a8444719e2d960977606098f5dd65d433bd29`. Subsequent changes use new Conventional Commits.
 
 The repository does not contain production runtime values, Google credentials, local databases, build output or QA screenshots. To configure a local queue, copy `.env.example` to `.dev.vars` and fill in the verified Sheet ID/link. Adjust the verified range and columns if the lab changes its Sheet. Run `npm run db:local`, `npm run build`, then `npm run api` and `npm run dev` in separate terminals. The template starts without a selected Sheet. A shared link grants read access only; status editing still needs Google write authorization.
 
 Pushing to GitHub does not automatically deploy the Site. Publishing remains a separate Sites workflow using the existing project identity. See [CONTRIBUTING.md](CONTRIBUTING.md) for commit conventions and checks.
+
+The app’s display name is **Vibes-R-Us**, the name used by the DCI Lab. Legacy local storage resource identifiers remain stable to preserve saved schedules and images.
