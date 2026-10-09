@@ -1,7 +1,7 @@
 const normalize = value => String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 
 export const ROLANDO_LABELS = {
-  down: 'Rolando is out of service',
+  down: 'Rolando is out of service (he has a boo-boo)',
   maintenance: 'Rolando is being worked on',
   workshop: 'Rolando is in a workshop',
   staff: 'Rolando is being used by staff',

@@ -1,4 +1,4 @@
-import { rolandoMarker } from './rolando-status.js';
+import { rolandoMarker, ROLANDO_LABELS } from './rolando-status.js';
 
 export function parsePrinterQueue(values, mapping = {}) {
   if (!Array.isArray(values) || values.some(row => !Array.isArray(row))) throw new Error('The queue sheet returned an unreadable table.');
@@ -78,7 +78,7 @@ function printMinutes(value) {
 }
 
 export function estimatedQueueWait(jobs, printerDown = false) {
-  if (printerDown) return { text: 'Rolando is out of service', reason: 'down' };
+  if (printerDown) return { text: ROLANDO_LABELS.down, reason: 'down' };
   const waiting = jobs.filter(job => job.waiting && !job.serving && !job.ready);
   const serving = jobs.filter(job => job.serving);
   if (new Set(serving.map(job => job.personKey || job.person.toLowerCase())).size > 1) return { text: 'Not available yet', reason: 'multiple-serving' };
