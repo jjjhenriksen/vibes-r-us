@@ -75,3 +75,6 @@ dialog.browser-overlay{width:100vw;height:100vh;max-width:none;max-height:none;m
 @media(max-width:700px){.rolando-rest{min-height:calc(100dvh - 140px)}.rolando-live{gap:32px}.rolando-current{padding:32px 24px;border-radius:56px}.rolando-current h2{font-size:36px}.rolando-live .simple-queue-facts{gap:28px;grid-template-columns:1fr 1fr}.rolando-live .simple-queue-facts strong{font-size:40px}.rolando-live .simple-queue-facts .wait-in-words{font-size:28px}.rolando-live .queue-count-sentence>span{font-size:18px}.rolando-rest .printer-down-display h2{font-size:36px}}
 @media(max-width:380px){.rolando-live .simple-queue-facts{grid-template-columns:1fr}.rolando-current h2{font-size:32px}}
 @media(prefers-reduced-motion:reduce){.rest-bubbles span{animation:none}.queue-header-actions .bubble-motion-button{display:none}}
+
+.schedule-edit-button,.schedule-duplicate-button{min-height:44px;padding:6px 10px;font-size:14px;flex-shrink:0}
+@media(max-width:600px){.schedule-row{flex-wrap:wrap}.schedule-details{flex-basis:100%}.schedule-edit-button{min-height:44px}.schedule-duplicate-button{padding:6px 8px}}
