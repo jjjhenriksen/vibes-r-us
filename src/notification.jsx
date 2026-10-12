@@ -1,5 +1,11 @@
+import { useEffect, useState } from 'react';
+import { countdownMinutesRemaining } from '../shared/reminders.js';
 import { Bell } from 'lucide-react';
 export function Notification({ notification, onDismiss, preview = false }) {
+  const countdown = notification.kind === 'countdown';
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => { if (!countdown || preview) return; const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, [countdown, preview]);
+  const remaining = notification.countdownEnd ? countdownMinutesRemaining(notification.countdownEnd, now) : (notification.countdownMinutes ?? 15);
   const titleScale = notification.title.length > 55 ? .65 : notification.title.length > 36 ? .8 : 1;
   const messageScale = notification.message.length > 240 ? .65 : notification.message.length > 120 ? .8 : 1;
   const isImageOnly = !!notification.imageData;
@@ -9,11 +15,12 @@ export function Notification({ notification, onDismiss, preview = false }) {
     {!isImageOnly && <div className="notification-content">
       <Bell className="notification-bell" strokeWidth={1.65} aria-hidden="true"/>
       <h1>{notification.title || 'Your notification title'}</h1>
+      {countdown && <p className="countdown-number" role="timer"><strong>{remaining}</strong> {remaining === 1 ? 'minute' : 'minutes'}</p>}
       {notification.message && <p>{notification.message}</p>}
       <button className="dismiss-button" onClick={onDismiss} autoFocus={!preview}>Dismiss</button>
     </div>}
     {isImageOnly && <button className="image-dismiss" onClick={onDismiss} autoFocus={!preview}>Dismiss</button>}
     <span className="escape-hint">Esc to dismiss</span>
-    {!preview && notification.duration > 0 && <div className="dismiss-progress" style={{ animationDuration: `${notification.duration}s` }}/ >}
+    {!preview && !countdown && notification.duration > 0 && <div className="dismiss-progress" style={{ animationDuration: `${notification.duration}s` }}/ >}
   </section>;
 }

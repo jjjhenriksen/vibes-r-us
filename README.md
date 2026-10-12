@@ -85,3 +85,9 @@ Between alerts, notification mode shows the single person marked **Serving**, th
 ### Idle message
 
 In Manage, edit Idle message and choose Save message. The wording updates immediately in notification mode and is saved for the signed-in account. It replaces Ready to print when no current job is being served; current-job names and printer-wide Sheet statuses continue to take priority. The idle capsule no longer shows the Rolando label.
+
+### Next reminder and countdowns
+
+Notification mode shows the nearest enabled reminder at the bottom, with time remaining and its title. Daily, selected-weekday and calendar-date schedules use the device's local time; paused, expired and already-delivered occurrences are skipped. A countdown's next reminder time is when its full-screen countdown begins.
+
+Choose Countdown in Manage, enter a title (for example, The DCI Lab is closing in:), set its Target time, and choose how many minutes before that time the countdown should begin (1–1440). It updates in whole minutes, reaches zero, and stays until dismissed. Dismissal consumes that scheduled occurrence; it does not reappear during the same countdown. Preview shows the selected lead time. Show now runs a countdown to the next target time. Images still replace the text.

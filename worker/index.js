@@ -1,3 +1,4 @@
+import { validateReminder } from '../shared/reminders.js';
 import { idleMessageRoute } from './idle-message.js';
 import { printerQueueRoute } from './printer-queue.js';
 import { printerSheetRoute, printerQueueEnvironment } from './printer-sheet.js';
@@ -11,12 +12,12 @@ function validate(value){
  if(!value||typeof value.id!=='string'||!ID.test(value.id)||typeof value.title!=='string'||!value.title.trim()||value.title.length>80)fail('Add a title of up to 80 characters.');
  if(typeof value.message!=='string'||value.message.length>400)fail('Messages can have up to 400 characters.');
  if(!COLORS.includes(value.color)||!['soft','bold','minimal'].includes(value.style)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(value.time)||![0,15,30,60,120].includes(value.duration))fail('Choose a valid appearance, time, and duration.');
- const scheduleError=validateSchedule(value);if(scheduleError)fail(scheduleError);
+ const scheduleError=validateSchedule(value)||validateReminder(value);if(scheduleError)fail(scheduleError);
  const schedule=normalizeSchedule(value);
  const imageData=value.imageData||'';
  if(typeof imageData!=='string'||(imageData&&!/^\/api\/images\/[a-f0-9-]{36}$/.test(imageData)))fail('Upload an image before saving it.');
  if(!['contain','cover'].includes(value.imageFit||'contain'))fail('Choose a valid image fit.');
- return {id:value.id,title:value.title.trim(),message:value.message.trim(),style:'bold',...schedule,color:value.color,time:value.time,duration:value.duration,enabled:value.enabled===true,sound:value.sound===true,imageData,imageFit:value.imageFit||'contain',imageOnly:!!imageData};
+ return {id:value.id,title:value.title.trim(),message:value.message.trim(),style:'bold',kind:value.kind??'reminder',countdownMinutes:value.countdownMinutes??15,...schedule,color:value.color,time:value.time,duration:value.kind==='countdown'?0:value.duration,enabled:value.enabled===true,sound:value.sound===true,imageData,imageFit:value.imageFit||'contain',imageOnly:!!imageData};
 }
 async function list(env,user){const {results}=await env.DB.prepare('SELECT payload,last_fired FROM notifications WHERE user_id = ? ORDER BY rowid').bind(user).all();return results.map(row=>{const item=JSON.parse(row.payload);return {...item,...normalizeSchedule(item),style:'bold',lastFired:row.last_fired};});}
 async function api(request,env,user,url){
