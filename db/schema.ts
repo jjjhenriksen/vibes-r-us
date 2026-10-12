@@ -4,3 +4,5 @@ export const images = sqliteTable('images', { userId: text('user_id').notNull(),
 
 export const printerQueueDeliveries = sqliteTable('printer_queue_deliveries', { userId: text('user_id').notNull(), source: text('source').notNull(), jobId: text('job_id').notNull(), deliveredAt: text('delivered_at').notNull() }, table => [primaryKey({ columns: [table.userId, table.source, table.jobId] })]);
 export const printerQueueSources = sqliteTable('printer_queue_sources', { userId: text('user_id').primaryKey(), url: text('url').notNull() });
+
+export const displaySettings = sqliteTable('display_settings', { userId: text('user_id').primaryKey(), idleMessage: text('idle_message').notNull() });

@@ -1,3 +1,4 @@
+import { DEFAULT_IDLE_MESSAGE } from '../shared/idle-message.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, AlertCircle, ExternalLink } from 'lucide-react';
 import { loadPrinterQueue, claimReadyPrint, updatePrintStatus, loadPrinterSheet, savePrinterSheet } from './state';
@@ -52,7 +53,7 @@ export function usePrinterQueue(enabled, onReady) {
   return { ...state, refresh, update, updating };
 }
 
-export function PrinterQueue({ queue, bubblesPaused = false }) {
+export function PrinterQueue({ queue, bubblesPaused = false, idleMessage = DEFAULT_IDLE_MESSAGE }) {
   const jobs = queue.data?.jobs ?? [], connected = queue.data?.configured;
   const view = queueView(jobs);
   const printerStatus = queue.data?.printerStatus || (queue.data?.printerDown ? 'down' : 'available');
@@ -64,8 +65,8 @@ export function PrinterQueue({ queue, bubblesPaused = false }) {
     {queue.error && <div className="queue-error" role="alert"><AlertCircle size={20}/><div><strong>{queue.data?.updatedAt ? 'Showing the last update' : 'Queue unavailable'}</strong><p>{queue.error}</p></div></div>}
     {connected ? paused ? <div className="queue-connection-pending printer-down-display" role="status"><h2>{ROLANDO_LABELS[printerStatus]}</h2></div> : <div className="rolando-live">
       <section className={`rolando-current ${view.current ? 'has-current-job' : ''}`} aria-label="Current job" aria-live="polite" aria-atomic="true">
-        <p className="rolando-eyebrow">{view.current ? 'Rolando is printing for' : 'Rolando'}</p>
-        <h2>{view.current ? view.current.person : view.servingConflict ? 'Current job needs updating' : 'Ready to print'}</h2>
+        {view.current && <p className="rolando-eyebrow">Rolando is printing for</p>}
+        <h2>{view.current ? view.current.person : view.servingConflict ? 'Current job needs updating' : idleMessage}</h2>
         {view.current?.job && <p className="rolando-job">{view.current.job}</p>}
       </section>
       <div className="simple-queue-facts"><section aria-label="People in the queue"><h2 className="visually-hidden">People waiting</h2><p className="queue-count-sentence"><strong>{view.waiting.length}</strong><span>{view.waiting.length === 1 ? 'person is waiting' : 'people are waiting'}</span></p></section><section aria-label="Estimated wait"><h2>Estimated wait</h2><strong className={`wait-in-words ${estimate.reason !== 'calculated' ? 'unavailable' : ''}`}>{estimate.text}</strong></section></div>

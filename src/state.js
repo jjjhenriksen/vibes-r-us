@@ -21,3 +21,6 @@ export async function savePrinterSheet(url){return request('/api/printer-queue/s
 export async function claimReadyPrint(id,source,signal){return (await request('/api/printer-queue',{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({id,source})})).claimed;}
 
 export async function updatePrintStatus(id,source,status,expectedStatus){return request('/api/printer-queue/status',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id,source,status,expectedStatus})});}
+
+export async function loadIdleMessage(signal){return request('/api/display-settings',{signal});}
+export async function saveIdleMessage(message){return request('/api/display-settings',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({message})});}

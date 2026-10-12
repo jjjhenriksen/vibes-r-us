@@ -1,3 +1,4 @@
+import { idleMessageRoute } from './idle-message.js';
 import { printerQueueRoute } from './printer-queue.js';
 import { printerSheetRoute, printerQueueEnvironment } from './printer-sheet.js';
 import { normalizeSchedule, validateSchedule, isScheduledOccurrence, isCalendarDate } from '../shared/schedule.js';
@@ -20,6 +21,7 @@ function validate(value){
 async function list(env,user){const {results}=await env.DB.prepare('SELECT payload,last_fired FROM notifications WHERE user_id = ? ORDER BY rowid').bind(user).all();return results.map(row=>{const item=JSON.parse(row.payload);return {...item,...normalizeSchedule(item),style:'bold',lastFired:row.last_fired};});}
 async function api(request,env,user,url){
  if(!env.DB||!env.IMAGES)fail('Saved notifications are temporarily unavailable. Please try again.',503);
+ if(url.pathname==='/api/display-settings')return idleMessageRoute(request,env,user);
  if(url.pathname==='/api/printer-queue/sheet'){try{return await printerSheetRoute(request,env,user);}catch(error){if(!error.status){error.status=503;error.message='Could not load or save the Sheet link. Please try again.';}throw error;}}
  if(['/api/printer-queue','/api/printer-queue/status'].includes(url.pathname)){try{return await printerQueueRoute(request,await printerQueueEnvironment(env,user),user);}catch(error){if(!error.status){error.status=503;error.message='The printer queue could not be refreshed. Please try again shortly.';}throw error;}}
  if(url.pathname==='/api/notifications'&&request.method==='GET')return json({notifications:await list(env,user)});
