@@ -70,6 +70,12 @@ export function PrinterQueue({ queue, bubblesPaused = false, idleMessage = DEFAU
         {view.current?.job && <p className="rolando-job">{view.current.job}</p>}
       </section>
       <div className="simple-queue-facts"><section aria-label="People in the queue"><h2 className="visually-hidden">People waiting</h2><p className="queue-count-sentence"><strong>{view.waiting.length}</strong><span>{view.waiting.length === 1 ? 'person is waiting' : 'people are waiting'}</span></p></section><section aria-label="Estimated wait"><h2>Estimated wait</h2><strong className={`wait-in-words ${estimate.reason !== 'calculated' ? 'unavailable' : ''}`}>{estimate.text}</strong></section></div>
+      {view.waiting.length > 0 && <section className="waiting-preview" aria-labelledby="waiting-preview-title">
+        <h2 id="waiting-preview-title">Waiting in line</h2>
+        <ol role="list">{view.waiting.slice(0, 3).map((person, index) => <li key={person.personKey || person.id}>
+          <span className="waiting-position" aria-hidden="true">{index + 1}</span><span className="waiting-person">{person.person}</span>
+        </li>)}</ol>
+      </section>}
     </div> : <div className="queue-connection-pending"><h2>{queue.loading && !queue.error ? 'Loading the sticker queue…' : 'The sticker queue isn’t connected yet.'}</h2><p>Waiting for the DCI Lab’s Google Sheet.</p></div>}
     {connected && !paused && queue.error && <footer className="quiet-footer"><span>The displayed queue may be out of date.</span></footer>}
   </div>;

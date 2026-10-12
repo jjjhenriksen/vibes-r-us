@@ -91,3 +91,7 @@ In Manage, edit Idle message and choose Save message. The wording updates immedi
 Notification mode shows the nearest enabled reminder at the bottom, with time remaining and its title. Daily, selected-weekday and calendar-date schedules use the device's local time; paused, expired and already-delivered occurrences are skipped. A countdown's next reminder time is when its full-screen countdown begins.
 
 Choose Countdown in Manage, enter a title (for example, The DCI Lab is closing in:), set its Target time, and choose how many minutes before that time the countdown should begin (1–1440). It updates in whole minutes, reaches zero, and stays until dismissed. Dismissal consumes that scheduled occurrence; it does not reappear during the same countdown. Preview shows the selected lead time. Show now runs a countdown to the next target time. Images still replace the text.
+
+### First three people waiting
+
+Notification mode lists the first three distinct waiting people in Sheet order beneath the waiting count and estimated wait. People being served or already finished are excluded. Fewer than three people shows only the available names; an empty or paused queue hides the list. The total waiting count still includes everyone waiting. The existing floating bubbles, pause control and reduced-motion behavior remain active.
