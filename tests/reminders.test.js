@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nextOccurrence, nextReminder, formatRemaining, countdownMinutesRemaining, validateReminder } from '../shared/reminders.js';
+import { nextOccurrence, nextReminder, formatRemaining, durationParts, countdownMinutesRemaining, validateReminder } from '../shared/reminders.js';
 
 process.env.TZ = 'America/Los_Angeles';
 const base = { id: 'door', enabled: true, title: 'Close Tech Shop Door', time: '17:00' };
@@ -9,7 +9,7 @@ const local = (day, hours, minutes = 0) => new Date(2026, 9, day, hours, minutes
 test('next-reminder chooses the earliest enabled schedule and skips delivered occurrences', () => {
   const items = [base, { ...base, id: 'later', time: '18:00' }, { ...base, id: 'paused', enabled: false, time: '16:00' }];
   assert.equal(nextReminder(items, local(12, 15, 30)).item.id, 'door');
-  assert.equal(formatRemaining(nextReminder(items, local(12, 15, 30)).startsAt - local(12, 15, 30)), '1h 30 minutes');
+  assert.equal(formatRemaining(nextReminder(items, local(12, 15, 30)).startsAt - local(12, 15, 30)), '1 hour 30 minutes');
   assert.equal(nextReminder(items, local(12, 17), { door: '2026-10-12T17:00' }).item.id, 'later');
   assert.equal(nextOccurrence({ ...base, lastFired: '2026-10-12T17:00' }, local(12, 17)).occurrence, '2026-10-13T17:00');
   assert.equal(nextReminder([], local(12, 12)), null);
@@ -39,7 +39,11 @@ test('footer timing includes countdown start, formatting is rounded up, and inva
   assert.equal(nextReminder([base, countdown], local(12,15)).item.id, 'closing');
   assert.equal(formatRemaining(1), '1 minute');
   assert.equal(formatRemaining(0), 'Due now');
-  assert.equal(formatRemaining(2*86400000+3600000), '2d 1h');
+  assert.equal(formatRemaining(2*86400000+3600000), '2 days 1 hour');
+  assert.equal(formatRemaining(3600000), '1 hour');
+  assert.equal(formatRemaining(59*60000), '59 minutes');
+  assert.equal(formatRemaining(2*3600000), '2 hours');
+  assert.deepEqual(durationParts(0), [{value:0,unit:'minutes'}]);
   for (const minutes of [0, -1, 1441, 1.5, '', '15']) assert.ok(validateReminder({kind:'countdown',countdownMinutes:minutes}));
   assert.equal(validateReminder({kind:'countdown',countdownMinutes:15}), null);
 });

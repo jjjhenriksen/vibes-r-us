@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { countdownMinutesRemaining } from '../shared/reminders.js';
+import { countdownMinutesRemaining, durationParts } from '../shared/reminders.js';
 import { Bell } from 'lucide-react';
 export function Notification({ notification, onDismiss, preview = false }) {
   const countdown = notification.kind === 'countdown';
@@ -15,7 +15,7 @@ export function Notification({ notification, onDismiss, preview = false }) {
     {!isImageOnly && <div className="notification-content">
       <Bell className="notification-bell" strokeWidth={1.65} aria-hidden="true"/>
       <h1>{notification.title || 'Your notification title'}</h1>
-      {countdown && <p className="countdown-number" role="timer"><strong>{remaining}</strong> {remaining === 1 ? 'minute' : 'minutes'}</p>}
+      {countdown && <p className="countdown-number" role="timer">{durationParts(remaining * 60000).map(({ value, unit }) => <span key={unit}><strong>{value}</strong> {unit}{' '}</span>)}</p>}
       {notification.message && <p>{notification.message}</p>}
       <button className="dismiss-button" onClick={onDismiss} autoFocus={!preview}>Dismiss</button>
     </div>}

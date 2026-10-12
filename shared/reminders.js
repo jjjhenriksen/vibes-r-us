@@ -35,11 +35,15 @@ export function nextReminder(items, now = new Date(), fired = {}) {
   return items.map(item => nextOccurrence(item, now, fired[item.id])).filter(Boolean).sort((a, b) => a.startsAt - b.startsAt || a.target - b.target)[0] ?? null;
 }
 
+export function durationParts(milliseconds) {
+  const total = Math.max(0, Math.ceil(milliseconds / 60000));
+  const days = Math.floor(total / 1440), hours = Math.floor((total % 1440) / 60), minutes = total % 60;
+  return [[days, 'day'], [hours, 'hour'], [minutes, 'minute']].filter(([value]) => value > 0).map(([value, unit]) => ({ value, unit: value === 1 ? unit : `${unit}s` })).concat(total === 0 ? [{ value: 0, unit: 'minutes' }] : []);
+}
+
 export function formatRemaining(milliseconds) {
   if (milliseconds <= 0) return 'Due now';
-  const total = Math.ceil(milliseconds / 60000);
-  const days = Math.floor(total / 1440), hours = Math.floor((total % 1440) / 60), minutes = total % 60;
-  return [days && `${days}d`, hours && `${hours}h`, minutes && `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`].filter(Boolean).join(' ');
+  return durationParts(milliseconds).map(({ value, unit }) => `${value} ${unit}`).join(' ');
 }
 
 export function countdownMinutesRemaining(target, now = Date.now()) {
