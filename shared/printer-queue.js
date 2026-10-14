@@ -4,10 +4,10 @@ export function parsePrinterQueue(values, mapping = {}) {
   if (!Array.isArray(values) || values.some(row => !Array.isArray(row))) throw new Error('The queue sheet returned an unreadable table.');
   if (!values.length) return [];
   if (values.length > 501) throw new Error('The queue range contains more than 500 jobs. Choose a smaller active-queue range.');
-  const columns = { id: 'Job ID', person: 'Name', job: 'File', printer: 'Printer', status: 'Status', readyValue: 'Ready', servingValue: 'Printing', nextValue: 'Up Next', waitingValues: ['Queued'], wait: 'Estimated wait', personKey: '', waitUnit: '', ...mapping };
+  const columns = { id: 'Job ID', person: 'Name', job: 'File', printer: 'Printer', status: 'Status', readyValue: 'Ready', servingValue: 'Printing', nextValue: 'Up Next', waitingValues: ['Queued'], wait: 'Estimated wait', personKey: '', waitUnit: '', start: '', hours: '', ...mapping };
   const headers = values[0].map(value => String(value).trim().toLowerCase());
   const index = {};
-  for (const key of ['id', 'person', 'job', 'printer', 'status', 'wait', 'personKey']) {
+  for (const key of ['id', 'person', 'job', 'printer', 'status', 'wait', 'personKey', 'start', 'hours']) {
     if (typeof columns[key] !== 'string') throw new Error('Check the printer queue column settings.');
     if (!columns[key].trim()) { index[key] = -1; continue; }
     index[key] = headers.indexOf(columns[key].trim().toLowerCase());
@@ -25,7 +25,7 @@ export function parsePrinterQueue(values, mapping = {}) {
     if (!id || id.length > 128 || !person || person.length > 120 || (!status && columns.allowBlankStatus !== true) || status.length > 80) throw new Error('Each queue row needs a unique Job ID, name, and status.');
     if (ids.has(id)) throw new Error('Each print needs its own unique Job ID. Duplicate IDs were found.');
     ids.add(id);
-    return { id, person, job: get('job').slice(0, 200), printer: get('printer').slice(0, 80), status, upNext: status.toLowerCase() === columns.nextValue.trim().toLowerCase(), ready: status.toLowerCase() === columns.readyValue.trim().toLowerCase(), serving: status.toLowerCase() === columns.servingValue.trim().toLowerCase(), waiting: columns.waitingValues.some(value => value.trim().toLowerCase() === status.toLowerCase()), estimatedWait: get('wait') ? `${get('wait').slice(0,80)}${columns.waitUnit ? ` ${columns.waitUnit}` : ''}` : '', personKey: get('personKey') || person.toLowerCase(), rowOffset: offset + 1, statusIndex: index.status };
+    return { id, person, startedAt: get('start').slice(0,80), printHours: get('hours').slice(0,80), job: get('job').slice(0, 200), printer: get('printer').slice(0, 80), status, upNext: status.toLowerCase() === columns.nextValue.trim().toLowerCase(), ready: status.toLowerCase() === columns.readyValue.trim().toLowerCase(), serving: status.toLowerCase() === columns.servingValue.trim().toLowerCase(), waiting: columns.waitingValues.some(value => value.trim().toLowerCase() === status.toLowerCase()), estimatedWait: get('wait') ? `${get('wait').slice(0,80)}${columns.waitUnit ? ` ${columns.waitUnit}` : ''}` : '', personKey: get('personKey') || person.toLowerCase(), rowOffset: offset + 1, statusIndex: index.status };
   }).filter(Boolean);
 }
 

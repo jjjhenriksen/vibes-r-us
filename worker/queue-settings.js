@@ -4,7 +4,7 @@ import { printerQueueRoute } from './printer-queue.js';
 
 const json = value => Response.json(value, { headers: { 'cache-control': 'private, no-store' } });
 const fail = message => { throw Object.assign(new Error(message), { status: 400 }); };
-const fields = ['id', 'person', 'job', 'printer', 'status', 'wait', 'personKey', 'priority'];
+const fields = ['id', 'person', 'job', 'printer', 'status', 'wait', 'personKey', 'priority', 'start', 'hours'];
 
 export function validateQueueSettings(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) fail('Check the queue settings.');
@@ -43,7 +43,7 @@ export function queueRuntime(env, id) {
 function runtimeColumnDefaults(runtime, id) {
   // Preserve the existing reader contract for connections created before queue settings.
   const legacy = id === 'rolando' && runtime.PRINTER_QUEUE_SHEET_ID ? { id: 'Job ID', job: 'File', printer: 'Printer', wait: 'Estimated wait', readyValue: 'Ready', servingValue: 'Printing', waitingValues: ['Queued'], allowBlankStatus: false, ignoredStatuses: [] } : {};
-  return { ...DEFAULT_QUEUE_COLUMNS, ...legacy, ...(runtime.PRINTER_QUEUE_COLUMNS ? JSON.parse(runtime.PRINTER_QUEUE_COLUMNS) : {}) };
+  return { ...DEFAULT_QUEUE_COLUMNS, ...(id === 'bambu' ? {wait:'',start:'Start time',hours:'Print hours'} : {}), ...legacy, ...(runtime.PRINTER_QUEUE_COLUMNS ? JSON.parse(runtime.PRINTER_QUEUE_COLUMNS) : {}) };
 }
 
 export async function loadQueueSettings(env, user, id) {
@@ -53,7 +53,7 @@ export async function loadQueueSettings(env, user, id) {
   const runtimeColumns = runtimeColumnDefaults(runtime, id);
   const defaultUrl = id === 'rolando' ? await loadPrinterSheet(env, user) : runtime.PRINTER_QUEUE_SHEET_URL || (runtime.PRINTER_QUEUE_SHEET_ID ? `https://docs.google.com/spreadsheets/d/${runtime.PRINTER_QUEUE_SHEET_ID}/edit` : '');
   const url = id === 'rolando' ? defaultUrl : saved?.url ?? defaultUrl;
-  return { url, range: saved?.range ?? runtime.PRINTER_QUEUE_RANGE ?? '', publicRead: saved?.publicRead ?? (runtime.PRINTER_QUEUE_SHEET_ID ? runtime.PRINTER_QUEUE_PUBLIC_READ === 'true' : true), columns: { ...DEFAULT_QUEUE_COLUMNS, ...runtimeColumns, ...(saved?.columns ?? {}) }, savedUrl: saved?.url };
+  return { url, range: saved?.range ?? runtime.PRINTER_QUEUE_RANGE ?? '', publicRead: saved?.publicRead ?? (runtime.PRINTER_QUEUE_SHEET_ID ? runtime.PRINTER_QUEUE_PUBLIC_READ === 'true' : true), columns: { ...runtimeColumns, ...(saved?.columns ?? {}) }, savedUrl: saved?.url };
 }
 
 export async function configuredQueueEnvironment(env, user, id) {
@@ -86,6 +86,7 @@ export async function queueRoute(request, env, user, fetcher = fetch) {
     if (raw.length > 12000) fail('Queue settings are too large.');
     let value; try { value = JSON.parse(raw); } catch { fail('Check the queue settings.'); }
     const settings = validateQueueSettings(value);
+    if (id === 'bambu' && settings.url && (!settings.columns.start || !settings.columns.hours)) fail('Match the Bambu start time and total print-hours columns.');
     if (id === 'rolando' && !settings.url) fail('Keep a Sheet link for Rolando.');
     if (id === 'rolando') await printerSheetRoute(new Request(request.url, { method: 'PUT', body: JSON.stringify({ url: settings.url }) }), env, user);
     await env.DB.prepare('INSERT INTO queue_settings(user_id,queue_id,payload) VALUES(?,?,?) ON CONFLICT(user_id,queue_id) DO UPDATE SET payload = excluded.payload').bind(user, id, JSON.stringify(settings)).run();

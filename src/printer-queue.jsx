@@ -1,3 +1,4 @@
+import { estimatedBambuWait, formatLabTime } from '../shared/bambu-wait.js';
 import { queueName } from '../shared/queues.js';
 import { DEFAULT_IDLE_MESSAGE } from '../shared/idle-message.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -59,7 +60,7 @@ export function PrinterQueue({ queue, bubblesPaused = false, idleMessage = DEFAU
   const view = queueView(jobs);
   const printerStatus = queue.data?.printerStatus || (queue.data?.printerDown ? 'down' : 'available');
   const paused = printerStatus !== 'available';
-  const estimate = estimatedQueueWait(jobs, paused);
+  const estimate = queueId === 'bambu' ? estimatedBambuWait(jobs) : estimatedQueueWait(jobs, paused);
   return <div className={`printer-dashboard quiet-queue simple-queue rolando-rest ${bubblesPaused ? 'bubbles-paused' : ''}`}>
     <div className="rest-bubbles" aria-hidden="true"><span/><span/><span/><span/></div>
     <h1 className="visually-hidden">{queueName(queueId)} printer queue</h1>
@@ -70,7 +71,7 @@ export function PrinterQueue({ queue, bubblesPaused = false, idleMessage = DEFAU
         <h2>{view.current ? view.current.person : view.servingConflict ? 'Current job needs updating' : idleMessage}</h2>
         {view.current?.job && <p className="rolando-job">{view.current.job}</p>}
       </section>
-      <div className="simple-queue-facts"><section aria-label="People in the queue"><h2 className="visually-hidden">People waiting</h2><p className="queue-count-sentence"><strong>{view.waiting.length}</strong><span>{view.waiting.length === 1 ? 'person is waiting' : 'people are waiting'}</span></p></section><section aria-label="Estimated wait"><h2>Estimated wait</h2><strong className={`wait-in-words ${estimate.reason !== 'calculated' ? 'unavailable' : ''}`}>{estimate.text}</strong></section></div>
+      <div className="simple-queue-facts"><section aria-label="People in the queue"><h2 className="visually-hidden">People waiting</h2><p className="queue-count-sentence"><strong>{view.waiting.length}</strong><span>{view.waiting.length === 1 ? 'person is waiting' : 'people are waiting'}</span></p></section><section aria-label="Estimated wait"><h2>Estimated wait</h2><strong className={`wait-in-words ${estimate.reason !== 'calculated' ? 'unavailable' : ''}`}>{estimate.text}</strong>{queueId==='bambu'&&estimate.availableAt&&estimate.text!=='No wait'&&<p className="bambu-availability">Earliest start: {formatLabTime(estimate.availableAt)} Pacific</p>}</section></div>
       {view.waiting.length > 0 && <section className="waiting-preview" aria-labelledby="waiting-preview-title">
         <h2 id="waiting-preview-title">Waiting in line</h2>
         <ol role="list">{view.waiting.slice(0, 3).map((person, index) => <li key={person.personKey || person.id}>

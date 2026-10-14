@@ -11,7 +11,7 @@ export async function publicQueueQuery(url, mapping, range, fetcher) {
   if (!firstColumn) fail('Choose a bounded Sheet range including its header row.');
   const start = [...firstColumn.toUpperCase()].reduce((total, char) => total * 26 + char.charCodeAt(0) - 64, 0);
   const indexes = [];
-  for (const field of ['id', 'person', 'job', 'printer', 'status', 'wait', 'personKey', 'priority']) {
+  for (const field of ['id', 'person', 'job', 'printer', 'status', 'wait', 'personKey', 'priority', 'start', 'hours']) {
     const name = mapping[field];
     if (!name) continue;
     const index = headers.indexOf(name.trim().toLowerCase());
