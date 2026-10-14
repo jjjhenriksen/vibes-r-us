@@ -19,10 +19,13 @@ export function validateQueueSettings(input) {
   for (const field of [...fields, 'waitUnit', 'readyValue', 'servingValue', 'nextValue', 'pickupValue', 'priorityValue']) {
     if (typeof columns[field] !== 'string' || columns[field].length > 120) fail('Column names and status labels can have up to 120 characters.');
   }
+  if (columns.waitUnit.length > 20) fail('Wait-time units can have up to 20 characters.');
+  for (const field of ['readyValue', 'servingValue', 'nextValue', 'pickupValue']) if (columns[field].length > 80) fail('Status labels can have up to 80 characters.');
   for (const field of ['id', 'person', 'status', 'readyValue', 'servingValue', 'pickupValue']) if (!columns[field].trim()) fail('Enter the ID, name, status columns and notification statuses.');
   if (columns.servingValue.trim().toLowerCase() === columns.pickupValue.trim().toLowerCase()) fail('Call-up and pickup need different status labels.');
   for (const field of ['waitingValues', 'ignoredStatuses']) if (!Array.isArray(columns[field]) || columns[field].length > 20 || columns[field].some(value => typeof value !== 'string' || value.length > 80)) fail('Check the waiting and finished status labels.');
-  if (columns.ignoredStatuses.some(value => value.trim().toLowerCase() === columns.pickupValue.trim().toLowerCase())) fail('The pickup status cannot also be a finished status.');
+  const activeStatuses = [columns.readyValue, columns.servingValue, columns.pickupValue, ...columns.waitingValues].map(value => value.trim().toLowerCase());
+  if (columns.ignoredStatuses.some(value => activeStatuses.includes(value.trim().toLowerCase()))) fail('Waiting, call-up, and pickup statuses cannot also be finished statuses.');
   const clean = { ...DEFAULT_QUEUE_COLUMNS };
   for (const field of [...fields, 'waitUnit', 'readyValue', 'servingValue', 'nextValue', 'pickupValue', 'priorityValue']) clean[field] = columns[field].trim();
   for (const field of ['waitingValues', 'ignoredStatuses']) clean[field] = [...new Set(columns[field].map(value => value.trim()))];
@@ -37,11 +40,17 @@ export function queueRuntime(env, id) {
   return result;
 }
 
+function runtimeColumnDefaults(runtime, id) {
+  // Preserve the existing reader contract for connections created before queue settings.
+  const legacy = id === 'rolando' && runtime.PRINTER_QUEUE_SHEET_ID ? { id: 'Job ID', job: 'File', printer: 'Printer', wait: 'Estimated wait', readyValue: 'Ready', servingValue: 'Printing', waitingValues: ['Queued'], allowBlankStatus: false } : {};
+  return { ...DEFAULT_QUEUE_COLUMNS, ...legacy, ...(runtime.PRINTER_QUEUE_COLUMNS ? JSON.parse(runtime.PRINTER_QUEUE_COLUMNS) : {}) };
+}
+
 export async function loadQueueSettings(env, user, id) {
   const runtime = queueRuntime(env, id);
   const row = await env.DB.prepare('SELECT payload FROM queue_settings WHERE user_id = ? AND queue_id = ?').bind(user, id).first();
   const saved = row ? JSON.parse(row.payload) : null;
-  const runtimeColumns = runtime.PRINTER_QUEUE_COLUMNS ? JSON.parse(runtime.PRINTER_QUEUE_COLUMNS) : {};
+  const runtimeColumns = runtimeColumnDefaults(runtime, id);
   const defaultUrl = id === 'rolando' ? await loadPrinterSheet(env, user) : runtime.PRINTER_QUEUE_SHEET_URL || (runtime.PRINTER_QUEUE_SHEET_ID ? `https://docs.google.com/spreadsheets/d/${runtime.PRINTER_QUEUE_SHEET_ID}/edit` : '');
   const url = id === 'rolando' ? defaultUrl : saved?.url ?? defaultUrl;
   return { url, range: saved?.range ?? runtime.PRINTER_QUEUE_RANGE ?? '', publicRead: saved?.publicRead ?? (runtime.PRINTER_QUEUE_SHEET_ID ? runtime.PRINTER_QUEUE_PUBLIC_READ === 'true' : true), columns: { ...DEFAULT_QUEUE_COLUMNS, ...runtimeColumns, ...(saved?.columns ?? {}) }, savedUrl: saved?.url };
@@ -60,8 +69,8 @@ export async function configuredQueueEnvironment(env, user, id) {
   result.PRINTER_QUEUE_COLUMNS = JSON.stringify(settings.columns);
   result.PRINTER_QUEUE_PUBLIC_READ = String(settings.publicRead);
   if (sheet.id !== runtime.PRINTER_QUEUE_SHEET_ID) result.PRINTER_QUEUE_GOOGLE_CREDENTIALS = undefined;
-  const original = runtime.PRINTER_QUEUE_COLUMNS ? JSON.parse(runtime.PRINTER_QUEUE_COLUMNS) : {};
-  if (fields.some(field => (settings.columns[field] || '') !== (original[field] || ''))) result.PRINTER_QUEUE_PUBLIC_QUERY = undefined;
+  const original = runtimeColumnDefaults(runtime, id);
+  if (sheet.id !== runtime.PRINTER_QUEUE_SHEET_ID || settings.range !== runtime.PRINTER_QUEUE_RANGE || fields.some(field => (settings.columns[field] || '') !== (original[field] || ''))) result.PRINTER_QUEUE_PUBLIC_QUERY = undefined;
   result.PRINTER_QUEUE_ALLOWED_STATUSES = runtime.PRINTER_QUEUE_ALLOWED_STATUSES || JSON.stringify([...new Set([...settings.columns.waitingValues, settings.columns.servingValue, settings.columns.pickupValue, ...settings.columns.ignoredStatuses].filter(Boolean))]);
   return result;
 }

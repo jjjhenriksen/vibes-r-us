@@ -15,7 +15,11 @@ export async function publicQueueQuery(url, mapping, range, fetcher) {
     const name = mapping[field];
     if (!name) continue;
     const index = headers.indexOf(name.trim().toLowerCase());
-    if (index < 0 || headers.lastIndexOf(name.trim().toLowerCase()) !== index) fail(`Check the ${name} column in the queue settings.`);
+    if (index < 0) {
+      if (['id', 'person', 'status', 'priority'].includes(field)) fail(`Check the ${name} column in the queue settings.`);
+      continue;
+    }
+    if (headers.lastIndexOf(name.trim().toLowerCase()) !== index) fail(`Check the ${name} column in the queue settings.`);
     indexes.push(index);
   }
   if (!indexes.length) fail('Match the queue Sheet columns before connecting.');

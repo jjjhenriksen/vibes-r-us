@@ -60,3 +60,45 @@ test('Bambu reads the configured Sheet and uses the form durations for its wait 
     const queue=await response.json();assert.equal(queue.configured,true);assert.ok(queue.source.startsWith('bambu:'));assert.equal(estimatedQueueWait(queue.jobs).text,'85 minutes');
   } finally { db.close(); }
 });
+
+test('existing Rolando reader defaults and partial runtime mappings survive queue configuration',async()=>{
+  const {db,DB}=setup();
+  const runtime={DB,PRINTER_QUEUE_SHEET_ID:'legacy_rolando_sheet',PRINTER_QUEUE_RANGE:'Queue!A1:F100',PRINTER_QUEUE_PUBLIC_QUERY:'select A,B,C'};
+  try {
+    const defaults=await configuredQueueEnvironment(runtime,'lab','rolando');
+    assert.equal(defaults.PRINTER_QUEUE_PUBLIC_QUERY,'select A,B,C');
+    const mapping=JSON.parse(defaults.PRINTER_QUEUE_COLUMNS);
+    assert.equal(mapping.id,'Job ID');assert.equal(mapping.readyValue,'Ready');assert.equal(mapping.servingValue,'Printing');
+    const {parsePrinterQueue}=await import('../shared/printer-queue.js');
+    const jobs=parsePrinterQueue([['Job ID','Name','Status'],['1','Current','Printing'],['2','Done','Ready']],mapping);
+    assert.equal(jobs[0].serving,true);assert.equal(jobs[1].ready,true);
+    const partial=JSON.parse((await configuredQueueEnvironment({...runtime,PRINTER_QUEUE_COLUMNS:JSON.stringify({person:'Student'})},'lab','rolando')).PRINTER_QUEUE_COLUMNS);
+    assert.equal(partial.person,'Student');assert.equal(partial.id,'Job ID');assert.equal(partial.servingValue,'Printing');
+  } finally {db.close();}
+});
+
+test('fixed runtime queries apply only to their original Sheet, range, and mapped columns',async()=>{
+  const {db,DB}=setup();
+  const env={DB,BAMBU_QUEUE_SHEET_ID:'bambu_test_sheet_123',BAMBU_QUEUE_RANGE:settings.range,BAMBU_QUEUE_PUBLIC_QUERY:'select A,B,C,F',BAMBU_QUEUE_PUBLIC_READ:'true',BAMBU_QUEUE_COLUMNS:JSON.stringify(settings.columns)};
+  const save=value=>queueRoute(new Request('https://local.invalid/api/queues/bambu/settings',{method:'PUT',body:JSON.stringify(value)}),env,'lab');
+  try {
+    assert.equal((await configuredQueueEnvironment(env,'lab','bambu')).PRINTER_QUEUE_PUBLIC_QUERY,'select A,B,C,F');
+    for(const value of [{...settings,url:'https://docs.google.com/spreadsheets/d/another_bambu_sheet/edit'},{...settings,range:'Different!A1:F100'},{...settings,columns:{...settings.columns,person:'Student'}}]) {
+      await save(value);assert.equal((await configuredQueueEnvironment(env,'lab','bambu')).PRINTER_QUEUE_PUBLIC_QUERY,undefined);
+    }
+    await save(settings);assert.equal((await configuredQueueEnvironment(env,'lab','bambu')).PRINTER_QUEUE_PUBLIC_QUERY,'select A,B,C,F');
+  } finally {db.close();}
+});
+
+test('projection tolerates absent optional fields while rejecting required or ambiguous headers',async()=>{
+  const url=new URL('https://docs.google.com/spreadsheets/d/fixture_sheet/gviz/tq');
+  const mapping={id:'Timestamp',person:'Name',status:'Status',job:'File',printer:'Printer',wait:'Estimate',personKey:'Student ID'};
+  const fetcher=async()=>new Response('"Timestamp","Name","Status"\n',{headers:{'content-type':'text/csv'}});
+  assert.equal(await publicQueueQuery(url,mapping,'Queue!A1:G100',fetcher),'select A,B,C');
+  for(const value of [{...mapping,id:'Missing'},{...mapping,priority:'Class'}]) await assert.rejects(publicQueueQuery(url,value,'Queue!A1:G100',fetcher),/column/);
+  await assert.rejects(publicQueueQuery(url,mapping,'Queue!A1:G100',async()=>new Response('"Timestamp","Name","Name","Status"\n',{headers:{'content-type':'text/csv'}})),/column/);
+});
+
+test('settings reject reader-incompatible units and contradictory active/excluded status labels',()=>{
+  for(const columns of [{...settings.columns,waitUnit:'x'.repeat(21)},{...settings.columns,servingValue:'x'.repeat(81)},{...settings.columns,ignoredStatuses:['Serving']},{...settings.columns,ignoredStatuses:['queued']}]) assert.throws(()=>validateQueueSettings({...settings,columns}),error=>error.status===400);
+});
