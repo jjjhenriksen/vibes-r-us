@@ -1,3 +1,4 @@
+import { publicQueueQuery } from './queue-projection.js';
 import { parsePrinterQueue } from '../shared/printer-queue.js';
 import { parseSheetCsv, publicQueueRows } from './public-sheet.js';
 import { rolandoStatus } from '../shared/rolando-status.js';
@@ -32,13 +33,17 @@ export async function readPrinterQueue(env, fetcher = fetch, fresh = false) {
   if (!env.PRINTER_QUEUE_SHEET_ID) return { configured: false, jobs: [] };
   const publicRead = env.PRINTER_QUEUE_PUBLIC_READ === 'true';
   if (!/^[a-zA-Z0-9_-]{10,200}$/.test(env.PRINTER_QUEUE_SHEET_ID) || !env.PRINTER_QUEUE_RANGE || env.PRINTER_QUEUE_RANGE.length > 200 || (!publicRead && !env.PRINTER_QUEUE_GOOGLE_CREDENTIALS)) throw error('The queue sheet is selected, but its read connection still needs to be completed.');
-  const source = `${env.PRINTER_QUEUE_SHEET_ID}:${env.PRINTER_QUEUE_RANGE}`;
+  const source = `${env.PRINTER_QUEUE_ID === 'bambu' ? 'bambu:' : ''}${env.PRINTER_QUEUE_SHEET_ID}:${env.PRINTER_QUEUE_RANGE}`;
   const key = JSON.stringify([source, env.PRINTER_QUEUE_COLUMNS, env.PRINTER_QUEUE_GOOGLE_CREDENTIALS, publicRead, env.PRINTER_QUEUE_PUBLIC_QUERY]);
   if (!fresh && queueCache?.key === key && queueCache.expires > Date.now()) return queueCache.result;
+  let mapping;
+  try { mapping = env.PRINTER_QUEUE_COLUMNS ? JSON.parse(env.PRINTER_QUEUE_COLUMNS) : {}; } catch { throw error('Check the printer queue column settings.'); }
+  if (!mapping || typeof mapping !== 'object' || Array.isArray(mapping)) throw error('Check the printer queue column settings.');
   let response;
   if (publicRead) {
     const url = new URL(`https://docs.google.com/spreadsheets/d/${env.PRINTER_QUEUE_SHEET_ID}/gviz/tq`);
     url.search = new URLSearchParams({tqx:'out:csv',headers:'1',range:env.PRINTER_QUEUE_RANGE,tq:env.PRINTER_QUEUE_PUBLIC_QUERY || 'select *'}).toString();
+    if (!env.PRINTER_QUEUE_PUBLIC_QUERY) url.searchParams.set('tq', await publicQueueQuery(url, mapping, env.PRINTER_QUEUE_RANGE, fetcher));
     response = await fetcher(url.href, {signal:AbortSignal.timeout(10000)});
     if (!response.headers.get('content-type')?.includes('text/csv')) throw error('The queue Sheet is no longer readable through its shared link. The site owner needs to check Google access.');
   } else {
@@ -50,9 +55,6 @@ export async function readPrinterQueue(env, fetcher = fetch, fresh = false) {
     throw error(response.status === 403 || response.status === 404 ? 'The site cannot read the lab’s queue sheet. Ask the sheet owner to check its viewer access.' : 'Google Sheets is temporarily unavailable. The queue will retry shortly.');
   }
   const result = publicRead ? {values:parseSheetCsv(await response.text())} : await response.json();
-  let mapping;
-  try { mapping = env.PRINTER_QUEUE_COLUMNS ? JSON.parse(env.PRINTER_QUEUE_COLUMNS) : {}; } catch { throw error('Check the printer queue column settings.'); }
-  if (!mapping || typeof mapping !== 'object' || Array.isArray(mapping)) throw error('Check the printer queue column settings.');
   let jobs;
   try { jobs = parsePrinterQueue(publicRead ? await publicQueueRows(result.values ?? [], mapping) : result.values ?? [], mapping); } catch (cause) { throw error(cause.message); }
   const printerStatus = rolandoStatus(result.values ?? [], mapping);

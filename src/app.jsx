@@ -1,6 +1,7 @@
+import { QueueSettings,QueueSelector } from './queue-settings';
 import { NextReminder } from './next-reminder';
 import { IdleMessageSettings,useIdleMessage } from './idle-message';
-import { PrinterQueue,PrinterStatusEditor,PrinterSheetSettings,usePrinterQueue } from './printer-queue';
+import { PrinterQueue,PrinterStatusEditor,usePrinterQueue } from './printer-queue';
 import { scheduleLabel } from '../shared/schedule.js';
 import { useEffect,useRef,useState,useCallback } from 'react';
 import { Maximize2,Plus,RotateCcw,X,CheckCircle2,Monitor,Clock3,CirclePause,CirclePlay } from 'lucide-react';
@@ -12,11 +13,14 @@ import chapmanLogo from '../assets/chapman-logo.png';
 const freshDraft=()=>({...DEFAULTS[0],id:crypto.randomUUID(),title:'',message:'',enabled:false});
 export function App(){
  const [items,setItems]=useState([]),[draft,setDraft]=useState(freshDraft),[editingId,setEditingId]=useState(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[status,setStatus]=useState(''),[previewVisible,setPreviewVisible]=useState(true),[mode,setMode]=useState(true),[fullScreen,setFullScreen]=useState(false);
+ const [queueId,setQueueId]=useState('rolando');
  const idleMessage=useIdleMessage();
  const [bubblesPaused,setBubblesPaused]=useState(false);
  const statusTimer=useRef(null),storage=useRef([]),loadFailed=useRef(false),overlayDialog=useRef(null);
  const runner=useNotifications(items,setError);
- const printerQueue=usePrinterQueue(true,runner.enqueue);
+ const rolandoQueue=usePrinterQueue(true,runner.enqueue,'rolando');
+ const bambuQueue=usePrinterQueue(true,runner.enqueue,'bambu');
+ const printerQueue=queueId==='rolando'?rolandoQueue:bambuQueue;
  const reload=useCallback(async()=>{setBusy(true);try{const result=await loadNotifications();setItems(result.notifications);storage.current=result.notifications;loadFailed.current=false;setError('');return result.notifications;}catch(err){loadFailed.current=true;setError(err.message);return [];}finally{setBusy(false);}},[]);
  useEffect(()=>{let alive=true;loadNotifications().then(result=>{if(!alive)return;setItems(result.notifications);storage.current=result.notifications;loadFailed.current=false;}).catch(err=>{if(alive){loadFailed.current=true;setError(err.message);}}).finally(()=>{if(alive)setBusy(false);});return()=>{alive=false;clearTimeout(statusTimer.current);};},[]);
  useEffect(()=>{const changed=()=>{setFullScreen(!!document.fullscreenElement);if(!document.fullscreenElement){runner.clear();}};document.addEventListener('fullscreenchange',changed);return()=>document.removeEventListener('fullscreenchange',changed);},[runner.clear]);
@@ -46,14 +50,14 @@ export function App(){
   <header className="app-header" inert={mode} hidden={mode}><div className="brand"><img className="chapman-logo" src={chapmanLogo} alt="Chapman University"/><span className="brand-name">Vibes-R-Us</span><span className="brand-description">Full-screen notifications</span></div><div className="header-actions"><button className="mode-button" onClick={enterMode}><Maximize2 size={17}/>Notification mode</button><button className="outline-button new-button" onClick={newNotification} disabled={busy}><Plus size={17}/>New notification</button></div></header>
   <main className="workspace" inert={mode} hidden={mode}><Editor draft={draft} onChange={change} onSave={save} onShow={show} onError={setError} error={error} busy={busy} dirty={dirty} editing={!!editingId}/><div className="preview-column">
    <IdleMessageSettings settings={idleMessage}/>
-   <PrinterSheetSettings queue={printerQueue}/>
+   <QueueSelector value={queueId} onChange={setQueueId}/><QueueSettings key={queueId} queueId={queueId} onSaved={printerQueue.refresh}/>
    <section className="preview-panel panel" aria-labelledby="preview-title"><div className="preview-heading"><h2 id="preview-title">Live preview</h2><span><Maximize2 size={16}/>Full screen</span></div><div className="screen-preview">{previewVisible?<Notification notification={draft} preview onDismiss={()=>setPreviewVisible(false)}/>:<div className="preview-paused"><Monitor size={36}/><p>Notification dismissed.</p><button className="outline-button" onClick={()=>setPreviewVisible(true)}><RotateCcw size={16}/>Replay preview</button></div>}</div><div className="preview-caption"><h3>A full-screen moment, just for you.</h3><p>Your message or image, filling the screen.</p></div></section>
    <ScheduleList items={items} selectedId={editingId} onEdit={edit} onDuplicate={duplicate} onToggle={toggle} onDelete={remove} busy={busy}/>
    <PrinterStatusEditor queue={printerQueue}/>
    <div className="website-guidance"><Clock3 size={20}/><div><p>Keep this website open for scheduled alerts.</p><span>Notification mode fills your display. Alerts cannot appear over other apps or while this page is closed.</span></div>{loadFailed.current&&<button className="outline-button" onClick={reload}>Retry loading</button>}</div>
   </div></main>
   <div className={`status-message ${status?'visible':''}`} role="status" aria-live="polite">{status&&<><CheckCircle2 size={19}/><span>{status}</span><button aria-label="Dismiss status" onClick={()=>setStatus('')}><X size={17}/></button></>}</div>
-  {mode&&<section className="notification-mode" role="dialog" aria-modal="true" aria-label="Notification mode"><div className="queue-app-header"><div className="queue-brand"><img className="mode-logo" src={chapmanLogo} alt="Chapman University"/><span className="queue-app-name">Vibes-R-Us</span></div><div className="queue-header-actions"><button className="bubble-motion-button" aria-label={bubblesPaused?'Resume bubbles':'Pause bubbles'} title={bubblesPaused?'Resume bubbles':'Pause bubbles'} onClick={()=>setBubblesPaused(value=>!value)}>{bubblesPaused?<CirclePlay size={20}/>:<CirclePause size={20}/>}</button><button className="queue-manage-button outline-button" onClick={exitMode}>Manage</button><button className="primary-button" onClick={enterMode}><Maximize2 size={17}/>{fullScreen?'Full screen on':'Full screen'}</button></div></div><PrinterQueue queue={printerQueue} idleMessage={idleMessage.message} bubblesPaused={bubblesPaused||!!runner.active}/><NextReminder items={items} fired={runner.fired} loading={busy} failed={loadFailed.current}/></section>}
+  {mode&&<section className="notification-mode" role="dialog" aria-modal="true" aria-label="Notification mode"><div className="queue-app-header"><div className="queue-brand"><img className="mode-logo" src={chapmanLogo} alt="Chapman University"/><span className="queue-app-name">Vibes-R-Us</span></div><div className="queue-header-actions"><QueueSelector value={queueId} onChange={setQueueId}/><button className="bubble-motion-button" aria-label={bubblesPaused?'Resume bubbles':'Pause bubbles'} title={bubblesPaused?'Resume bubbles':'Pause bubbles'} onClick={()=>setBubblesPaused(value=>!value)}>{bubblesPaused?<CirclePlay size={20}/>:<CirclePause size={20}/>}</button><button className="queue-manage-button outline-button" onClick={exitMode}>Manage</button><button className="primary-button" onClick={enterMode}><Maximize2 size={17}/>{fullScreen?'Full screen on':'Full screen'}</button></div></div><PrinterQueue queue={printerQueue} queueId={queueId} idleMessage={idleMessage.message} bubblesPaused={bubblesPaused||!!runner.active}/><NextReminder items={items} fired={runner.fired} loading={busy} failed={loadFailed.current}/></section>}
   <dialog ref={overlayDialog} className="browser-overlay" aria-label="Full-screen notification" onCancel={event=>{event.preventDefault();runner.dismiss();}}>{runner.active&&<Notification key={runner.active.popupKey} notification={runner.active} onDismiss={runner.dismiss}/>}</dialog>
  </>;
 }

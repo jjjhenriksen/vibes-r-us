@@ -16,12 +16,15 @@ export function formatTime(time){const [hours,minutes]=time.split(':').map(Numbe
 export function validateDraft(draft){if(!draft.title.trim())return 'Add a title before saving or showing your notification.';if(draft.title.length>80||draft.message.length>400)return 'Keep the title under 80 characters and the message under 400.';if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.time))return 'Choose the time you want this notification to appear.';return validateSchedule(draft)||validateReminder(draft);}
 export function occurrenceAt(date){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}T${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;}
 
-export async function loadPrinterQueue(signal){return request('/api/printer-queue',{signal});}
+export async function loadPrinterQueue(signal,queueId='rolando'){return request(`/api/queues/${queueId}`,{signal});}
 export async function loadPrinterSheet(signal){return request('/api/printer-queue/sheet',{signal});}
 export async function savePrinterSheet(url){return request('/api/printer-queue/sheet',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({url})});}
-export async function claimReadyPrint(id,source,signal){return (await request('/api/printer-queue',{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({id,source})})).claimed;}
+export async function claimReadyPrint(id,source,signal,queueId='rolando'){return (await request(`/api/queues/${queueId}`,{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({id,source})})).claimed;}
 
-export async function updatePrintStatus(id,source,status,expectedStatus){return request('/api/printer-queue/status',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id,source,status,expectedStatus})});}
+export async function updatePrintStatus(id,source,status,expectedStatus,queueId='rolando'){return request(`/api/queues/${queueId}/status`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id,source,status,expectedStatus})});}
 
 export async function loadIdleMessage(signal){return request('/api/display-settings',{signal});}
 export async function saveIdleMessage(message){return request('/api/display-settings',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({message})});}
+
+export async function loadQueueSettings(queueId,signal){return request(`/api/queues/${queueId}/settings`,{signal});}
+export async function saveQueueSettings(queueId,settings){return request(`/api/queues/${queueId}/settings`,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(settings)});}
