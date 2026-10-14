@@ -6,3 +6,5 @@ export const printerQueueDeliveries = sqliteTable('printer_queue_deliveries', { 
 export const printerQueueSources = sqliteTable('printer_queue_sources', { userId: text('user_id').primaryKey(), url: text('url').notNull() });
 
 export const displaySettings = sqliteTable('display_settings', { userId: text('user_id').primaryKey(), idleMessage: text('idle_message').notNull() });
+
+export const queueSettings = sqliteTable('queue_settings', { userId: text('user_id').notNull(), queueId: text('queue_id').notNull(), payload: text('payload').notNull() }, table => [primaryKey({ columns: [table.userId, table.queueId] })]);

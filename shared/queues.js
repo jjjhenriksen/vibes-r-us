@@ -1,0 +1,3 @@
+export const QUEUES = [{ id: 'rolando', name: 'Rolando', description: 'Sticker printer' }, { id: 'bambu', name: 'Bambu', description: '3D printer' }];
+export const DEFAULT_QUEUE_COLUMNS = { id: 'Timestamp', person: 'Name', job: '', printer: '', status: 'Status', wait: 'Est. Time', personKey: '', waitUnit: '', readyValue: 'Serving', servingValue: 'Serving', nextValue: 'Up Next', waitingValues: ['', 'Up Next', 'Queued'], allowBlankStatus: true, ignoredStatuses: ['Completed', 'No show'], priority: '', priorityValue: 'Class', pickupValue: 'Ready for pickup' };
+export const queueName = id => QUEUES.find(queue => queue.id === id)?.name ?? 'Printer';

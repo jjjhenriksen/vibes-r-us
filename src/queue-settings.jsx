@@ -1,0 +1,51 @@
+import { useEffect, useState } from 'react';
+import { loadQueueSettings, saveQueueSettings } from './state';
+import { queueName } from '../shared/queues.js';
+
+const columnFields = [['id','Job ID or timestamp column'],['person','Name column'],['status','Status column'],['job','Print / file column (optional)'],['wait','Estimated time column'],['personKey','Person identifier column (optional)']];
+export function useQueueSettings(queueId) {
+  const [data, setData] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState(''), [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController(); setLoading(true); setData(null); setError('');
+    loadQueueSettings(queueId, controller.signal).then(value => { if (!controller.signal.aborted) setData(value); }).catch(cause => { if (!controller.signal.aborted) setError(cause.message); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [queueId, retry]);
+  return { data, loading, error, retry: () => setRetry(value => value + 1), setData };
+}
+
+export function QueueSelector({ value, onChange }) {
+  return <div className="queue-selector" role="group" aria-label="Printer queue">{['rolando','bambu'].map(id => <button type="button" key={id} aria-pressed={value === id} onClick={() => onChange(id)}>{queueName(id)}</button>)}</div>;
+}
+
+export function QueueSettings({ queueId, onSaved }) {
+  const settings = useQueueSettings(queueId);
+  const [draft, setDraft] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [saved, setSaved] = useState(false);
+  useEffect(() => { setDraft(settings.data); setSaved(false); setError(''); }, [settings.data]);
+  const set = (field, value) => { setDraft(old => ({ ...old, [field]: value })); setSaved(false); };
+  const column = (field, value) => { setDraft(old => ({ ...old, columns: { ...old.columns, [field]: value } })); setSaved(false); };
+  async function submit(event) {
+    event.preventDefault(); if (!draft || busy) return; setBusy(true); setError('');
+    try { const value = await saveQueueSettings(queueId, draft); settings.setData(value); setSaved(true); onSaved(); }
+    catch (cause) { setError(cause.message); } finally { setBusy(false); }
+  }
+  return <section className="printer-sheet-settings panel" aria-labelledby={`queue-settings-${queueId}`}>
+    <div className="sheet-settings-heading"><h2 id={`queue-settings-${queueId}`}>{queueName(queueId)} queue Sheet</h2>{settings.data?.url && <a href={settings.data.url} target="_blank" rel="noopener noreferrer">Open Sheet</a>}</div>
+    {settings.loading ? <p>Loading queue settings…</p> : settings.error ? <div role="alert"><p>{settings.error}</p><button className="outline-button" onClick={settings.retry}>Try again</button></div> : draft && <form className="queue-settings-form" onSubmit={submit}>
+      <div className="field"><label htmlFor={`sheet-link-${queueId}`}>Google Sheet link</label><input id={`sheet-link-${queueId}`} type="url" value={draft.url} placeholder="Paste the queue Sheet link when available" onChange={event => set('url', event.target.value)} disabled={busy} maxLength={2000}/></div>
+      <details><summary>Match the Sheet</summary><div className="queue-mapping-fields">
+        <div className="field"><label htmlFor={`range-${queueId}`}>Tab and range, including column headers</label><input id={`range-${queueId}`} value={draft.range} placeholder="Form Responses 1!A1:Z2000" onChange={event => set('range',event.target.value)} disabled={busy} maxLength={200}/></div>
+        {columnFields.map(([field,label]) => <div className="field" key={field}><label htmlFor={`${queueId}-${field}`}>{label}</label><input id={`${queueId}-${field}`} value={draft.columns[field]} onChange={event => column(field,event.target.value)} disabled={busy} maxLength={120}/></div>)}
+        <div className="field"><label htmlFor={`${queueId}-waiting`}>Waiting statuses (comma separated)</label><input id={`${queueId}-waiting`} value={draft.columns.waitingValues.filter(Boolean).join(', ')} onChange={event => column('waitingValues', [...event.target.value.split(',').map(value => value.trim()), ...(draft.columns.allowBlankStatus ? [''] : [])])} disabled={busy}/></div>
+        <label className="queue-checkbox"><input type="checkbox" checked={draft.columns.allowBlankStatus} onChange={event => { column('allowBlankStatus',event.target.checked); column('waitingValues',event.target.checked ? [...draft.columns.waitingValues,''] : draft.columns.waitingValues.filter(Boolean)); }} disabled={busy}/>Blank status means waiting</label>
+        <div className="field"><label htmlFor={`${queueId}-serving`}>Being served / call-up status</label><input id={`${queueId}-serving`} value={draft.columns.servingValue} onChange={event => { column('servingValue',event.target.value); column('readyValue',event.target.value); }} disabled={busy} maxLength={80}/></div>
+        <div className="field"><label htmlFor={`${queueId}-pickup`}>Ready for pickup status</label><input id={`${queueId}-pickup`} value={draft.columns.pickupValue} onChange={event => column('pickupValue',event.target.value)} disabled={busy} maxLength={80}/></div>
+        <div className="field"><label htmlFor={`${queueId}-finished`}>Finished / excluded statuses (comma separated)</label><input id={`${queueId}-finished`} value={draft.columns.ignoredStatuses.join(', ')} onChange={event => column('ignoredStatuses',event.target.value.split(',').map(value => value.trim()).filter(Boolean))} disabled={busy}/></div>
+        <div className="field"><label htmlFor={`${queueId}-access`}>Google read connection</label><select id={`${queueId}-access`} value={draft.publicRead ? 'shared' : 'private'} onChange={event => set('publicRead',event.target.value === 'shared')} disabled={busy}><option value="shared">Existing shared Sheet link</option><option value="private">Private Sheet connection configured by the site owner</option></select></div>
+      </div></details>
+      <p className="sheet-link-help">The Sheet stays the source of truth. Wait estimates use its per-print times. Pasting a link does not change Google permissions.</p>
+      {!draft.url && <p className="sheet-link-help">Waiting for the {queueName(queueId)} Sheet link.</p>}
+      <button className="primary-button" disabled={busy}>{busy ? 'Saving…' : 'Save queue settings'}</button>
+    </form>}
+    {saved && <p className="sheet-link-result" role="status">Queue settings saved.</p>}{error && <p className="sheet-link-error" role="alert">{error}</p>}
+  </section>;
+}

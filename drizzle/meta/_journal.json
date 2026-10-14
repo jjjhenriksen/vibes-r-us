@@ -29,6 +29,13 @@
       "when": 1791835929141,
       "tag": "0003_old_talisman",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1792001837601,
+      "tag": "0004_lush_doctor_strange",
+      "breakpoints": true
     }
   ]
 }

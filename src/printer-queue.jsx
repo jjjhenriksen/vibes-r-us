@@ -1,3 +1,4 @@
+import { queueName } from '../shared/queues.js';
 import { DEFAULT_IDLE_MESSAGE } from '../shared/idle-message.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, AlertCircle, ExternalLink } from 'lucide-react';
@@ -5,7 +6,7 @@ import { loadPrinterQueue, claimReadyPrint, updatePrintStatus, loadPrinterSheet,
 import { newlyReadyJobs, printReadyNotification, queueView, estimatedQueueWait } from '../shared/printer-queue.js';
 import { ROLANDO_LABELS } from '../shared/rolando-status.js';
 
-export function usePrinterQueue(enabled, onReady) {
+export function usePrinterQueue(enabled, onReady, queueId = 'rolando') {
   const [state, setState] = useState({ loading: false, data: null, error: '' });
   const refreshRef = useRef(null);
   const [updating, setUpdating] = useState('');
@@ -20,14 +21,14 @@ export function usePrinterQueue(enabled, onReady) {
       running = true;
       setState(old => ({ ...old, loading: true }));
       try {
-        const data = await loadPrinterQueue(controller.signal);
+        const data = await loadPrinterQueue(controller.signal,queueId);
         if (!alive) return;
         if (source !== data.source) previous = null;
         source = data.source;
         const retry = new Set();
-        for (const job of data.printerPaused || data.printerDown ? [] : newlyReadyJobs(previous, data.jobs)) {
+        for (const job of queueId !== 'rolando' || data.printerPaused || data.printerDown ? [] : newlyReadyJobs(previous, data.jobs)) {
           try {
-            if (await claimReadyPrint(job.id, data.source, controller.signal) && alive) onReady(printReadyNotification(job));
+            if (await claimReadyPrint(job.id, data.source, controller.signal,queueId) && alive) onReady(printReadyNotification(job));
           } catch (error) { if (controller.signal.aborted) return; retry.add(job.id); }
         }
         previous = data.jobs.filter(job => !retry.has(job.id));
@@ -42,18 +43,18 @@ export function usePrinterQueue(enabled, onReady) {
     const wake = () => { if (document.visibilityState === 'visible') read(); };
     document.addEventListener('visibilitychange', wake);
     return () => { alive = false; controller.abort(); clearInterval(timer); refreshRef.current = null; document.removeEventListener('visibilitychange', wake); };
-  }, [enabled, onReady]);
+  }, [enabled, onReady, queueId]);
   async function update(job, status) {
     if (writePending.current || !state.data?.canEdit || state.error) return false;
     writePending.current = true; setUpdating(job.id);
-    try { await updatePrintStatus(job.id, state.data.source, status, job.status); await refreshRef.current?.(); return true; }
+    try { await updatePrintStatus(job.id, state.data.source, status, job.status,queueId); await refreshRef.current?.(); return true; }
     catch (error) { setState(old => ({ ...old, error: error.message })); return false; }
     finally { writePending.current = false; setUpdating(''); }
   }
   return { ...state, refresh, update, updating };
 }
 
-export function PrinterQueue({ queue, bubblesPaused = false, idleMessage = DEFAULT_IDLE_MESSAGE }) {
+export function PrinterQueue({ queue, bubblesPaused = false, idleMessage = DEFAULT_IDLE_MESSAGE, queueId = 'rolando' }) {
   const jobs = queue.data?.jobs ?? [], connected = queue.data?.configured;
   const view = queueView(jobs);
   const printerStatus = queue.data?.printerStatus || (queue.data?.printerDown ? 'down' : 'available');
@@ -61,11 +62,11 @@ export function PrinterQueue({ queue, bubblesPaused = false, idleMessage = DEFAU
   const estimate = estimatedQueueWait(jobs, paused);
   return <div className={`printer-dashboard quiet-queue simple-queue rolando-rest ${bubblesPaused ? 'bubbles-paused' : ''}`}>
     <div className="rest-bubbles" aria-hidden="true"><span/><span/><span/><span/></div>
-    <h1 className="visually-hidden">DCI Lab sticker queue</h1>
+    <h1 className="visually-hidden">{queueName(queueId)} printer queue</h1>
     {queue.error && <div className="queue-error" role="alert"><AlertCircle size={20}/><div><strong>{queue.data?.updatedAt ? 'Showing the last update' : 'Queue unavailable'}</strong><p>{queue.error}</p></div></div>}
-    {connected ? paused ? <div className="queue-connection-pending printer-down-display" role="status"><h2>{ROLANDO_LABELS[printerStatus]}</h2></div> : <div className="rolando-live">
+    {connected ? paused ? <div className="queue-connection-pending printer-down-display" role="status"><h2>{queueId === 'rolando' ? ROLANDO_LABELS[printerStatus] : { down: 'Bambu is out of service', maintenance: 'Bambu is being worked on', workshop: 'Bambu is in a workshop', staff: 'Bambu is being used by staff' }[printerStatus]}</h2></div> : <div className="rolando-live">
       <section className={`rolando-current ${view.current ? 'has-current-job' : ''}`} aria-label="Current job" aria-live="polite" aria-atomic="true">
-        {view.current && <p className="rolando-eyebrow">Rolando is printing for</p>}
+        {view.current && <p className="rolando-eyebrow">{queueName(queueId)} is printing for</p>}
         <h2>{view.current ? view.current.person : view.servingConflict ? 'Current job needs updating' : idleMessage}</h2>
         {view.current?.job && <p className="rolando-job">{view.current.job}</p>}
       </section>
@@ -76,7 +77,7 @@ export function PrinterQueue({ queue, bubblesPaused = false, idleMessage = DEFAU
           <span className="waiting-position" aria-hidden="true">{index + 1}</span><span className="waiting-person">{person.person}</span>
         </li>)}</ol>
       </section>}
-    </div> : <div className="queue-connection-pending"><h2>{queue.loading && !queue.error ? 'Loading the sticker queue…' : 'The sticker queue isn’t connected yet.'}</h2><p>Waiting for the DCI Lab’s Google Sheet.</p></div>}
+    </div> : <div className="queue-connection-pending"><h2>{queue.loading && !queue.error ? 'Loading the printer queue…' : 'The printer queue isn’t connected yet.'}</h2><p>Waiting for the {queueName(queueId)} Google Sheet.</p></div>}
     {connected && !paused && queue.error && <footer className="quiet-footer"><span>The displayed queue may be out of date.</span></footer>}
   </div>;
 }
