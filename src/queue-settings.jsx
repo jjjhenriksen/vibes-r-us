@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { loadQueueSettings, saveQueueSettings } from './state';
 import { queueName } from '../shared/queues.js';
 
-const columnFields = [['id','Job ID or timestamp column'],['person','Name column'],['status','Status column'],['job','Print / file column (optional)'],['wait','Estimated time column'],['personKey','Person identifier column (optional)']];
+const columnFields = [['id','Job ID or timestamp column'],['person','Name column'],['status','Status column'],['job','Print / file column (optional)'],['wait','Estimated time column'],['personKey','Person identifier column (optional)'],['priority','Class print column (optional)']];
 export function useQueueSettings(queueId) {
   const [data, setData] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState(''), [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -40,6 +40,7 @@ export function QueueSettings({ queueId, onSaved }) {
       <details><summary>Match the Sheet</summary><div className="queue-mapping-fields">
         <div className="field"><label htmlFor={`range-${queueId}`}>Tab and range, including column headers</label><input id={`range-${queueId}`} value={draft.range} placeholder="Form Responses 1!A1:Z2000" onChange={event => set('range',event.target.value)} disabled={busy} maxLength={200}/></div>
         {[...columnFields.filter(([field])=>queueId!=='bambu'||field!=='wait'),...(queueId==='bambu'?[['start','Print start time column'],['hours','Total print duration column (hours)']]:[])].map(([field,label]) => <div className="field" key={field}><label htmlFor={`${queueId}-${field}`}>{label}</label><input id={`${queueId}-${field}`} value={draft.columns[field]} onChange={event => column(field,event.target.value)} disabled={busy} maxLength={120}/></div>)}
+        <div className="field"><label htmlFor={`${queueId}-priorityValue`}>Class print marker</label><input id={`${queueId}-priorityValue`} value={draft.columns.priorityValue} onChange={event => column('priorityValue',event.target.value)} disabled={busy} maxLength={120}/><p className="help">Use the exact class value from the Sheet, such as Class, Yes, or TRUE. Class prints move ahead of other waiting prints; the current job is uninterrupted.</p></div>
         <div className="field"><label htmlFor={`${queueId}-waiting`}>Waiting statuses (comma separated)</label><input id={`${queueId}-waiting`} value={statusText.waitingValues} onChange={event => statuses('waitingValues', event.target.value)} disabled={busy}/></div>
         <label className="queue-checkbox"><input type="checkbox" checked={draft.columns.allowBlankStatus} onChange={event => { column('allowBlankStatus',event.target.checked); column('waitingValues',event.target.checked ? [...draft.columns.waitingValues,''] : draft.columns.waitingValues.filter(Boolean)); }} disabled={busy}/>Blank status means waiting</label>
         <div className="field"><label htmlFor={`${queueId}-serving`}>Being served / call-up status</label><input id={`${queueId}-serving`} value={draft.columns.servingValue} onChange={event => { column('servingValue',event.target.value); column('readyValue',event.target.value); }} disabled={busy} maxLength={80}/></div>

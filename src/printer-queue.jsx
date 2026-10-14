@@ -75,7 +75,7 @@ export function PrinterQueue({ queue, bubblesPaused = false, idleMessage = DEFAU
       {view.waiting.length > 0 && <section className="waiting-preview" aria-labelledby="waiting-preview-title">
         <h2 id="waiting-preview-title">Waiting in line</h2>
         <ol role="list">{view.waiting.slice(0, 3).map((person, index) => <li key={person.personKey || person.id}>
-          <span className="waiting-position" aria-hidden="true">{index + 1}</span><span className="waiting-person">{person.person}</span>
+          <span className="waiting-position" aria-hidden="true">{index + 1}</span><span className="waiting-person">{person.person}{person.isClass && <small className="class-print-badge">Class print</small>}</span>
         </li>)}</ol>
       </section>}
     </div> : <div className="queue-connection-pending"><h2>{queue.loading && !queue.error ? 'Loading the printer queue…' : 'The printer queue isn’t connected yet.'}</h2><p>Waiting for the {queueName(queueId)} Google Sheet.</p></div>}

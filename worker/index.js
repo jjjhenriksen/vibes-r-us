@@ -75,5 +75,5 @@ export default {async fetch(request,env){
  }
  if(url.pathname!=='/')return new Response('Not found',{status:404});
  const nonce=crypto.randomUUID();
- return new Response(PAGE.replaceAll('__CSP_NONCE__',nonce),{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':`default-src 'self'; script-src 'nonce-${nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'`,'x-content-type-options':'nosniff','referrer-policy':'same-origin'}});
+ return new Response(PAGE.replaceAll('__CSP_NONCE__',nonce),{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':`default-src 'self'; script-src 'nonce-${nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-src https://docs.google.com; object-src 'none'; base-uri 'none'`,'x-content-type-options':'nosniff','referrer-policy':'same-origin'}});
 }};

@@ -1,3 +1,4 @@
+import { QueueSheet } from './queue-sheet';
 import { QueueSettings,QueueSelector } from './queue-settings';
 import { NextReminder } from './next-reminder';
 import { IdleMessageSettings,useIdleMessage } from './idle-message';
@@ -13,7 +14,7 @@ import chapmanLogo from '../assets/chapman-logo.png';
 const freshDraft=()=>({...DEFAULTS[0],id:crypto.randomUUID(),title:'',message:'',enabled:false});
 export function App(){
  const [items,setItems]=useState([]),[draft,setDraft]=useState(freshDraft),[editingId,setEditingId]=useState(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[status,setStatus]=useState(''),[previewVisible,setPreviewVisible]=useState(true),[mode,setMode]=useState(true),[fullScreen,setFullScreen]=useState(false);
- const [queueId,setQueueId]=useState('rolando');
+ const [queueId,setQueueId]=useState('rolando'),[staffTab,setStaffTab]=useState('notifications');
  const idleMessage=useIdleMessage();
  const [bubblesPaused,setBubblesPaused]=useState(false);
  const statusTimer=useRef(null),storage=useRef([]),loadFailed=useRef(false),overlayDialog=useRef(null);
@@ -40,7 +41,7 @@ export function App(){
  }
  async function show(){const validation=validateDraft(draft);if(validation){setError(validation);return;}unlockSound();setError('');runner.show(draft);if(!document.fullscreenElement&&document.documentElement.requestFullscreen){try{await document.documentElement.requestFullscreen();}catch{announce('The alert fills this browser window. Open the website in a separate tab to allow full-screen viewing.');}}}
  async function enterMode(){unlockSound();setMode(true);if(document.documentElement.requestFullscreen){try{await document.documentElement.requestFullscreen();}catch{announce('Notification mode is ready in this browser window.');}}}
- async function exitMode(){runner.clear();setMode(false);if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});}
+ async function exitMode(){runner.clear();setStaffTab('notifications');setMode(false);if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});}
  async function toggle(id,enabled){if(busy)return;await commit(storage.current.map(item=>item.id===id?{...item,enabled}:item),enabled?'Schedule enabled. Keep this website open.':'Schedule paused.');}
  async function remove(id){if(await commit(storage.current.filter(item=>item.id!==id),'Notification removed.'))if(editingId===id)newNotification();}
  function newNotification(){setEditingId(null);setDraft(freshDraft());setPreviewVisible(true);setError('');requestAnimationFrame(()=>document.getElementById('title')?.focus());}
@@ -48,7 +49,9 @@ export function App(){
  function edit(item){setEditingId(item.id);setDraft({...item});setPreviewVisible(true);setError('');requestAnimationFrame(()=>document.getElementById('title')?.focus());}
  return <>
   <header className="app-header" inert={mode} hidden={mode}><div className="brand"><img className="chapman-logo" src={chapmanLogo} alt="Chapman University"/><span className="brand-name">Vibes-R-Us</span><span className="brand-description">Full-screen notifications</span></div><div className="header-actions"><button className="mode-button" onClick={enterMode}><Maximize2 size={17}/>Notification mode</button><button className="outline-button new-button" onClick={newNotification} disabled={busy}><Plus size={17}/>New notification</button></div></header>
-  <main className="workspace" inert={mode} hidden={mode}><Editor draft={draft} onChange={change} onSave={save} onShow={show} onError={setError} error={error} busy={busy} dirty={dirty} editing={!!editingId}/><div className="preview-column">
+  <nav className="staff-tabs" aria-label="Manage sections" hidden={mode}><button aria-pressed={staffTab==='notifications'} onClick={()=>setStaffTab('notifications')}>Notifications</button><button aria-pressed={staffTab==='sheet'} onClick={()=>setStaffTab('sheet')}>Queue Sheet</button></nav>
+  {!mode&&staffTab==='sheet'&&<main className="staff-sheet-workspace"><QueueSelector value={queueId} onChange={setQueueId}/><QueueSheet key={queueId} queueId={queueId} queue={printerQueue}/><PrinterStatusEditor queue={printerQueue}/></main>}
+  <main className="workspace" inert={mode||staffTab!=='notifications'} hidden={mode||staffTab!=='notifications'}><Editor draft={draft} onChange={change} onSave={save} onShow={show} onError={setError} error={error} busy={busy} dirty={dirty} editing={!!editingId}/><div className="preview-column">
    <IdleMessageSettings settings={idleMessage}/>
    <QueueSelector value={queueId} onChange={setQueueId}/><QueueSettings key={queueId} queueId={queueId} onSaved={printerQueue.refresh}/>
    <section className="preview-panel panel" aria-labelledby="preview-title"><div className="preview-heading"><h2 id="preview-title">Live preview</h2><span><Maximize2 size={16}/>Full screen</span></div><div className="screen-preview">{previewVisible?<Notification notification={draft} preview onDismiss={()=>setPreviewVisible(false)}/>:<div className="preview-paused"><Monitor size={36}/><p>Notification dismissed.</p><button className="outline-button" onClick={()=>setPreviewVisible(true)}><RotateCcw size={16}/>Replay preview</button></div>}</div><div className="preview-caption"><h3>A full-screen moment, just for you.</h3><p>Your message or image, filling the screen.</p></div></section>
