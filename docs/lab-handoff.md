@@ -43,7 +43,7 @@ Printer-wide down, maintenance, workshop, or staff-use markers pause queue call-
 | Queue setup and credential isolation | `worker/queue-settings.js` |
 | Parsing, statuses, waiting order | `shared/printer-queue.js` |
 
-Keep IDs stable and unique; never reuse an old ID for a new print. Before releasing code, run `npm test`, `npm run build`, and `npm run validate`. Follow CONTRIBUTING.md for local API checks and Conventional Commits.
+Keep IDs stable and unique; never reuse an old ID for a new print. Before releasing code, run `npm run build`, `npm test`, and `npm run validate` (build first on a fresh checkout). Follow CONTRIBUTING.md for local API checks and Conventional Commits.
 
 GitHub pushes and hosted Site deployment are separate. Preserve Site identity, sharing, runtime settings, and secrets. Hand over repository/Site ownership, Sheet access, connections, and failure contacts before an assistant leaves; test the next maintainer’s access.
 
