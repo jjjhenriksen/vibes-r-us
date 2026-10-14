@@ -100,6 +100,12 @@ export function queueNotices(previous, current, queueId = 'rolando') {
   return current.flatMap(job=>[...(job.serving&&old.get(job.id)?.serving!==true?[{job,phase:'turn'}]:[]),...(job.pickup&&old.get(job.id)?.pickup!==true?[{job,phase:'pickup'}]:[])]);
 }
 
+export function queueNoticeBatch(previous, current, queueId = 'rolando', paused = false) {
+  const notices = queueNotices(previous, current, queueId);
+  const pending = new Set(paused && queueId === 'bambu' ? notices.map(({job}) => job.id) : []);
+  return { notices: paused ? [] : notices, baseline: current.filter(job => !pending.has(job.id)) };
+}
+
 export function queueNoticeNotification({job,phase},queueId='rolando') {
   if(queueId!=='bambu')return printReadyNotification(job);
   return {id:`bambu-${phase}-${job.id}`,title:phase==='turn'?`${job.person}, it’s your turn on Bambu!`:`${job.person}, your Bambu print is ready!`,message:phase==='turn'?'Please come to the DCI Lab Bambu printer.':`Pick up ${job.job||'your print'} on ${job.printer||'Bambu'} at the DCI Lab.`,color:'#a50034',style:'bold',duration:30,sound:false,imageData:''};

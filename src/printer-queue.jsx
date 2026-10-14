@@ -4,7 +4,7 @@ import { DEFAULT_IDLE_MESSAGE } from '../shared/idle-message.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, AlertCircle, ExternalLink } from 'lucide-react';
 import { loadPrinterQueue, claimReadyPrint, updatePrintStatus, loadPrinterSheet, savePrinterSheet } from './state';
-import { queueNotices, queueNoticeNotification, queueView, estimatedQueueWait } from '../shared/printer-queue.js';
+import { queueNoticeBatch, queueNoticeNotification, queueView, estimatedQueueWait } from '../shared/printer-queue.js';
 import { ROLANDO_LABELS } from '../shared/rolando-status.js';
 
 export function usePrinterQueue(enabled, onReady, queueId = 'rolando') {
@@ -28,14 +28,15 @@ export function usePrinterQueue(enabled, onReady, queueId = 'rolando') {
         if (source !== currentSource) previous = null;
         source = currentSource;
         const retry = new Set(), deferred = new Set();
-        for (const notice of data.printerPaused || data.printerDown ? [] : queueNotices(previous, data.jobs, queueId)) {
+        const batch = queueNoticeBatch(previous, data.jobs, queueId, data.printerPaused || data.printerDown);
+        for (const notice of batch.notices) {
           const {job,phase}=notice;
           if(queueId==='bambu'&&!labIsOpen(Date.now())){deferred.add(job.id);continue;}
           try {
             if (await claimReadyPrint(job.id, data.source, controller.signal,queueId,phase) && alive) onReady(queueNoticeNotification(notice,queueId));
           } catch (error) { if (controller.signal.aborted) return; retry.add(job.id); }
         }
-        previous = data.jobs.filter(job => !retry.has(job.id) && !deferred.has(job.id));
+        previous = batch.baseline.filter(job => !retry.has(job.id) && !deferred.has(job.id));
         setState({ loading: false, data, error: retry.size ? 'The queue is current, but a ready alert could not be confirmed. It will retry shortly.' : '' });
       } catch (error) {
         if (alive && !controller.signal.aborted) setState(old => ({ ...old, loading: false, error: error.message }));

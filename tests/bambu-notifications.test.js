@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import { queueNotices, queueNoticeNotification, parsePrinterQueue } from '../shared/printer-queue.js';
+import { queueNotices, queueNoticeBatch, queueNoticeNotification, parsePrinterQueue } from '../shared/printer-queue.js';
 import { printerQueueRoute, readPrinterQueue } from '../worker/printer-queue.js';
 import { parsePrintStart } from '../shared/bambu-wait.js';
 import { DEFAULT_QUEUE_COLUMNS } from '../shared/queues.js';
@@ -21,6 +21,26 @@ test('Bambu baselines old rows and detects independent turn and pickup transitio
   assert.match(queueNoticeNotification({job:{...serving,ready:true},phase:'turn'},'rolando').title,/your turn!/);
   const parsed=parsePrinterQueue([['Job ID','Name','Status'],['1','Test','Ready for pickup']],{pickupValue:'Ready for pickup'});
   assert.equal(parsed[0].pickup,true);assert.equal(parsed[0].serving,false);
+});
+
+test('printer pauses retain new and already-held Bambu phases without replaying startup or stale events',()=>{
+  const waiting={id:'job-1',person:'Test',waiting:true,serving:false,pickup:false,ready:false};
+  const serving={...waiting,waiting:false,serving:true,ready:true},pickup={...waiting,waiting:false,pickup:true};
+  for(const [before,after,phase] of [[waiting,serving,'turn'],[serving,pickup,'pickup']]) {
+    const paused=queueNoticeBatch([before],[after],'bambu',true);
+    assert.deepEqual(paused.notices,[]);assert.deepEqual(paused.baseline,[]);
+    const heldAgain=queueNoticeBatch(paused.baseline,[after],'bambu',true);
+    assert.deepEqual(heldAgain.baseline,[]);
+    const resumed=queueNoticeBatch(heldAgain.baseline,[after],'bambu');
+    assert.deepEqual(resumed.notices.map(notice=>notice.phase),[phase]);
+    assert.deepEqual(queueNoticeBatch(resumed.baseline,[after],'bambu').notices,[]);
+  }
+  const startup=queueNoticeBatch(null,[pickup],'bambu',true);
+  assert.deepEqual(queueNoticeBatch(startup.baseline,[pickup],'bambu').notices,[]);
+  const closed={...pickup,pickup:false};
+  assert.deepEqual(queueNoticeBatch([], [closed], 'bambu').notices,[]);
+  const legacy=queueNoticeBatch([waiting],[serving],'rolando',true);
+  assert.deepEqual(queueNoticeBatch(legacy.baseline,[serving],'rolando').notices,[]);
 });
 
 test('Bambu claims each phase once, check current status/source, and defer outside Pacific service hours',async()=>{
