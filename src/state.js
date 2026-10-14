@@ -19,7 +19,7 @@ export function occurrenceAt(date){return `${date.getFullYear()}-${String(date.g
 export async function loadPrinterQueue(signal,queueId='rolando'){return request(`/api/queues/${queueId}`,{signal});}
 export async function loadPrinterSheet(signal){return request('/api/printer-queue/sheet',{signal});}
 export async function savePrinterSheet(url){return request('/api/printer-queue/sheet',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({url})});}
-export async function claimReadyPrint(id,source,signal,queueId='rolando'){return (await request(`/api/queues/${queueId}`,{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({id,source})})).claimed;}
+export async function claimReadyPrint(id,source,signal,queueId='rolando',phase){return (await request(`/api/queues/${queueId}`,{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({id,source,phase})})).claimed;}
 
 export async function updatePrintStatus(id,source,status,expectedStatus,queueId='rolando'){return request(`/api/queues/${queueId}/status`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id,source,status,expectedStatus})});}
 

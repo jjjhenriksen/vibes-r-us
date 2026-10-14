@@ -1,10 +1,10 @@
-import { estimatedBambuWait, formatLabTime } from '../shared/bambu-wait.js';
+import { estimatedBambuWait, formatLabTime, labIsOpen } from '../shared/bambu-wait.js';
 import { queueName } from '../shared/queues.js';
 import { DEFAULT_IDLE_MESSAGE } from '../shared/idle-message.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, AlertCircle, ExternalLink } from 'lucide-react';
 import { loadPrinterQueue, claimReadyPrint, updatePrintStatus, loadPrinterSheet, savePrinterSheet } from './state';
-import { newlyReadyJobs, printReadyNotification, queueView, estimatedQueueWait } from '../shared/printer-queue.js';
+import { queueNoticeBatch, queueNoticeNotification, queueView, estimatedQueueWait } from '../shared/printer-queue.js';
 import { ROLANDO_LABELS } from '../shared/rolando-status.js';
 
 export function usePrinterQueue(enabled, onReady, queueId = 'rolando') {
@@ -24,15 +24,19 @@ export function usePrinterQueue(enabled, onReady, queueId = 'rolando') {
       try {
         const data = await loadPrinterQueue(controller.signal,queueId);
         if (!alive) return;
-        if (source !== data.source) previous = null;
-        source = data.source;
-        const retry = new Set();
-        for (const job of queueId !== 'rolando' || data.printerPaused || data.printerDown ? [] : newlyReadyJobs(previous, data.jobs)) {
+        const currentSource = `${data.source}:${data.configuration||''}`;
+        if (source !== currentSource) previous = null;
+        source = currentSource;
+        const retry = new Set(), deferred = new Set();
+        const batch = queueNoticeBatch(previous, data.jobs, queueId, data.printerPaused || data.printerDown);
+        for (const notice of batch.notices) {
+          const {job,phase}=notice;
+          if(queueId==='bambu'&&!labIsOpen(Date.now())){deferred.add(job.id);continue;}
           try {
-            if (await claimReadyPrint(job.id, data.source, controller.signal,queueId) && alive) onReady(printReadyNotification(job));
+            if (await claimReadyPrint(job.id, data.source, controller.signal,queueId,phase) && alive) onReady(queueNoticeNotification(notice,queueId));
           } catch (error) { if (controller.signal.aborted) return; retry.add(job.id); }
         }
-        previous = data.jobs.filter(job => !retry.has(job.id));
+        previous = batch.baseline.filter(job => !retry.has(job.id) && !deferred.has(job.id));
         setState({ loading: false, data, error: retry.size ? 'The queue is current, but a ready alert could not be confirmed. It will retry shortly.' : '' });
       } catch (error) {
         if (alive && !controller.signal.aborted) setState(old => ({ ...old, loading: false, error: error.message }));
@@ -115,6 +119,6 @@ export function PrinterStatusEditor({ queue }) {
   const jobs = queue.data?.jobs ?? [], connected = queue.data?.configured;
   if (!connected) return null;
   return <div className="printer-status-settings"><button className="outline-button" onClick={() => setOpen(!open)}>{open ? 'Close printer statuses' : 'Edit printer statuses'}</button>
-    {open && <section className="status-manager" aria-label="Edit printer statuses"><div className="manager-heading"><h2>Printer statuses</h2><div className="manager-actions"><button className="outline-button" disabled={queue.loading} onClick={queue.refresh}><RefreshCw size={16}/>Refresh queue</button></div></div>{connected && queue.data?.canEdit ? <div className="queue-table-scroll"><table><thead><tr><th scope="col">Name</th><th scope="col">Sticker job</th><th scope="col">Status</th></tr></thead><tbody>{jobs.map(job=><tr key={job.id}><th scope="row">{job.person}</th><td>{job.job || 'Sticker order'}</td><td><div className="status-edit"><label className="visually-hidden" htmlFor={`status-${job.id}`}>Status for {job.person} ({job.id})</label><select id={`status-${job.id}`} value={changes[job.id] ?? job.status} disabled={!!queue.updating || !!queue.error} onChange={event=>setChanges(old=>({...old,[job.id]:event.target.value}))}>{[...new Set([job.status,...(queue.data.statuses||[])])].map(status=><option key={status}>{status}</option>)}</select><button className="primary-button" disabled={!!queue.updating || !!queue.error || !changes[job.id] || changes[job.id]===job.status} onClick={async()=>{if(await queue.update(job,changes[job.id]))setChanges(old=>{const next={...old};delete next[job.id];return next;});}}>{queue.updating===job.id?'Saving…':'Save'}</button></div></td></tr>)}</tbody></table></div> : <p className="manager-pending">Editing statuses here still needs Google write access. Use Open Sheet to edit in Google Sheets.</p>}</section>}
+    {open && <section className="status-manager" aria-label="Edit printer statuses"><div className="manager-heading"><h2>Printer statuses</h2><div className="manager-actions"><button className="outline-button" disabled={queue.loading} onClick={queue.refresh}><RefreshCw size={16}/>Refresh queue</button></div></div>{connected && queue.data?.canEdit ? <div className="queue-table-scroll"><table><thead><tr><th scope="col">Name</th><th scope="col">Print job</th><th scope="col">Status</th></tr></thead><tbody>{jobs.map(job=><tr key={job.id}><th scope="row">{job.person}</th><td>{job.job || 'Print'}</td><td><div className="status-edit"><label className="visually-hidden" htmlFor={`status-${job.id}`}>Status for {job.person} ({job.id})</label><select id={`status-${job.id}`} value={changes[job.id] ?? job.status} disabled={!!queue.updating || !!queue.error} onChange={event=>setChanges(old=>({...old,[job.id]:event.target.value}))}>{[...new Set([job.status,...(queue.data.statuses||[])])].map(status=><option key={status}>{status}</option>)}</select><button className="primary-button" disabled={!!queue.updating || !!queue.error || !changes[job.id] || changes[job.id]===job.status} onClick={async()=>{if(await queue.update(job,changes[job.id]))setChanges(old=>{const next={...old};delete next[job.id];return next;});}}>{queue.updating===job.id?'Saving…':'Save'}</button></div></td></tr>)}</tbody></table></div> : <p className="manager-pending">Editing statuses here still needs Google write access. Use Open Sheet to edit in Google Sheets.</p>}</section>}
   </div>;
 }
