@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { DEFAULT_QUEUE_COLUMNS } from '../shared/queues.js';
 import { loadQueueSettings, configuredQueueEnvironment, queueRoute, validateQueueSettings } from '../worker/queue-settings.js';
 import { publicQueueQuery } from '../worker/queue-projection.js';
-import { estimatedQueueWait } from '../shared/printer-queue.js';
+import { estimatedBambuWait, parsePrintStart } from '../shared/bambu-wait.js';
 
 function setup() {
   const db = new DatabaseSync(':memory:');
@@ -15,7 +15,7 @@ function setup() {
     async first() { return db.prepare(sql).get(...args); }, async run() { const result=db.prepare(sql).run(...args); return {meta:{changes:Number(result.changes)}}; },
   }; } }; } } };
 }
-const settings = { url:'https://docs.google.com/spreadsheets/d/bambu_test_sheet_123/edit',range:'Responses!A1:F2000',publicRead:true,columns:{...DEFAULT_QUEUE_COLUMNS} };
+const settings = { url:'https://docs.google.com/spreadsheets/d/bambu_test_sheet_123/edit',range:'Responses!A1:F2000',publicRead:true,columns:{...DEFAULT_QUEUE_COLUMNS,start:'Start time',hours:'Print hours'} };
 
 test('Bambu configuration is separate from Rolando, private per account, and starts explicitly disconnected', async () => {
   const {db,DB}=setup();
@@ -23,6 +23,8 @@ test('Bambu configuration is separate from Rolando, private per account, and sta
   const put=(id,value,user='lab')=>queueRoute(new Request(`https://local.invalid/api/queues/${id}/settings`,{method:'PUT',body:JSON.stringify(value)}),env,user);
   try {
     assert.equal((await loadQueueSettings(env,'lab','bambu')).url,'');
+    assert.equal((await loadQueueSettings(env,'lab','bambu')).columns.wait,'');
+    assert.equal((await loadQueueSettings(env,'lab','bambu')).columns.start,'Start time');
     assert.equal((await configuredQueueEnvironment(env,'lab','bambu')).PRINTER_QUEUE_SHEET_ID,undefined);
     assert.equal((await configuredQueueEnvironment(env,'lab','rolando')).PRINTER_QUEUE_PUBLIC_READ,'false');
     await put('bambu',settings);
@@ -52,12 +54,12 @@ test('header-only discovery projects selected queue columns and never requests u
   await assert.rejects(publicQueueQuery(url,{id:'Missing'},'Responses!B1:G2000',async()=>new Response('"Timestamp"\n',{headers:{'content-type':'text/csv'}})),/Missing/);
 });
 
-test('Bambu reads the configured Sheet and uses the form durations for its wait estimate',async()=>{
+test('Bambu reads start times and total print hours for its operating-hours estimate',async()=>{
   const {db,DB}=setup(),env={DB};
   try {
     await queueRoute(new Request('https://local.invalid/api/queues/bambu/settings',{method:'PUT',body:JSON.stringify(settings)}),env,'lab');
-    const response=await queueRoute(new Request('https://local.invalid/api/queues/bambu'),env,'lab',async input=>new Response(new URL(input).searchParams.get('tq').includes('limit 0') ? '"Timestamp","Name","Status","Est. Time"\n' : '"Timestamp","Name","Status","Est. Time"\n"1","First","Serving","1 hour"\n"2","Next","","25 min"\n',{headers:{'content-type':'text/csv'}}));
-    const queue=await response.json();assert.equal(queue.configured,true);assert.ok(queue.source.startsWith('bambu:'));assert.equal(estimatedQueueWait(queue.jobs).text,'85 minutes');
+    const response=await queueRoute(new Request('https://local.invalid/api/queues/bambu'),env,'lab',async input=>new Response(new URL(input).searchParams.get('tq').includes('limit 0') ? '"Timestamp","Name","Status","Est. Time","Start time","Print hours"\n' : '"Timestamp","Name","Status","Est. Time","Start time","Print hours"\n"1","First","Serving","1 hour","2026-10-14 10:30","1"\n"2","Next","","25 min","","0.5"\n',{headers:{'content-type':'text/csv'}}));
+    const queue=await response.json();assert.equal(queue.configured,true);assert.ok(queue.source.startsWith('bambu:'));assert.equal(estimatedBambuWait(queue.jobs,parsePrintStart('2026-10-14 10:45')).minutes,75);
   } finally { db.close(); }
 });
 
