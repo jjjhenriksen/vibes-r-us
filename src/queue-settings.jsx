@@ -29,7 +29,7 @@ export function QueueSettings({ queueId, onSaved }) {
     column(field, [...value.split(',').map(value => value.trim()).filter(Boolean), ...(field === 'waitingValues' && draft.columns.allowBlankStatus ? [''] : [])]);
   };
   async function submit(event) {
-    event.preventDefault(); if (!draft || busy) return; setBusy(true); setError('');
+    event.preventDefault(); if (!draft || busy) return; setBusy(true); setError(''); setSaved(false);
     try { const value = await saveQueueSettings(queueId, draft); settings.setData(value); setSaved(true); onSaved(); }
     catch (cause) { setError(cause.message); } finally { setBusy(false); }
   }

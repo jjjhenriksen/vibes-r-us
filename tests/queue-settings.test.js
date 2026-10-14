@@ -102,3 +102,24 @@ test('projection tolerates absent optional fields while rejecting required or am
 test('settings reject reader-incompatible units and contradictory active/excluded status labels',()=>{
   for(const columns of [{...settings.columns,waitUnit:'x'.repeat(21)},{...settings.columns,servingValue:'x'.repeat(81)},{...settings.columns,ignoredStatuses:['Serving']},{...settings.columns,ignoredStatuses:['queued']}]) assert.throws(()=>validateQueueSettings({...settings,columns}),error=>error.status===400);
 });
+
+test('legacy shared queues preserve ready jobs whose label resembles a default excluded status',async()=>{
+  const {db,DB}=setup();
+  const env={DB,PRINTER_QUEUE_SHEET_ID:'legacy_public_sheet',PRINTER_QUEUE_RANGE:'Queue!A1:C50',PRINTER_QUEUE_PUBLIC_READ:'true',PRINTER_QUEUE_COLUMNS:JSON.stringify({id:'Job ID',person:'Name',status:'Status',readyValue:'Completed'})};
+  const {readPrinterQueue}=await import('../worker/printer-queue.js');
+  try {
+    const effective=await configuredQueueEnvironment(env,'lab','rolando');
+    const queue=await readPrinterQueue(effective,async()=>new Response('"Job ID","Name","Status"\n"1","Test","Completed"\n',{headers:{'content-type':'text/csv'}}));
+    assert.equal(queue.jobs.length,1);assert.equal(queue.jobs[0].ready,true);
+    const explicit=await configuredQueueEnvironment({...env,PRINTER_QUEUE_COLUMNS:JSON.stringify({id:'Job ID',person:'Name',status:'Status',ignoredStatuses:['No show']})},'lab','rolando');
+    assert.deepEqual(JSON.parse(explicit.PRINTER_QUEUE_COLUMNS).ignoredStatuses,['No show']);
+  }finally{db.close();}
+});
+
+test('derived edit choices include legacy ready labels without widening an explicit allow-list',async()=>{
+  const {db,DB}=setup();const env={DB,PRINTER_QUEUE_SHEET_ID:'legacy_edit_sheet',PRINTER_QUEUE_RANGE:'Queue!A1:C50'};
+  try {
+    assert.ok(JSON.parse((await configuredQueueEnvironment(env,'lab','rolando')).PRINTER_QUEUE_ALLOWED_STATUSES).includes('Ready'));
+    assert.equal((await configuredQueueEnvironment({...env,PRINTER_QUEUE_ALLOWED_STATUSES:'["Printing"]'},'lab','rolando')).PRINTER_QUEUE_ALLOWED_STATUSES,'["Printing"]');
+  }finally{db.close();}
+});

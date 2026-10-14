@@ -42,7 +42,7 @@ export function queueRuntime(env, id) {
 
 function runtimeColumnDefaults(runtime, id) {
   // Preserve the existing reader contract for connections created before queue settings.
-  const legacy = id === 'rolando' && runtime.PRINTER_QUEUE_SHEET_ID ? { id: 'Job ID', job: 'File', printer: 'Printer', wait: 'Estimated wait', readyValue: 'Ready', servingValue: 'Printing', waitingValues: ['Queued'], allowBlankStatus: false } : {};
+  const legacy = id === 'rolando' && runtime.PRINTER_QUEUE_SHEET_ID ? { id: 'Job ID', job: 'File', printer: 'Printer', wait: 'Estimated wait', readyValue: 'Ready', servingValue: 'Printing', waitingValues: ['Queued'], allowBlankStatus: false, ignoredStatuses: [] } : {};
   return { ...DEFAULT_QUEUE_COLUMNS, ...legacy, ...(runtime.PRINTER_QUEUE_COLUMNS ? JSON.parse(runtime.PRINTER_QUEUE_COLUMNS) : {}) };
 }
 
@@ -71,7 +71,7 @@ export async function configuredQueueEnvironment(env, user, id) {
   if (sheet.id !== runtime.PRINTER_QUEUE_SHEET_ID) result.PRINTER_QUEUE_GOOGLE_CREDENTIALS = undefined;
   const original = runtimeColumnDefaults(runtime, id);
   if (sheet.id !== runtime.PRINTER_QUEUE_SHEET_ID || settings.range !== runtime.PRINTER_QUEUE_RANGE || fields.some(field => (settings.columns[field] || '') !== (original[field] || ''))) result.PRINTER_QUEUE_PUBLIC_QUERY = undefined;
-  result.PRINTER_QUEUE_ALLOWED_STATUSES = runtime.PRINTER_QUEUE_ALLOWED_STATUSES || JSON.stringify([...new Set([...settings.columns.waitingValues, settings.columns.servingValue, settings.columns.pickupValue, ...settings.columns.ignoredStatuses].filter(Boolean))]);
+  result.PRINTER_QUEUE_ALLOWED_STATUSES = runtime.PRINTER_QUEUE_ALLOWED_STATUSES || JSON.stringify([...new Set([...settings.columns.waitingValues, settings.columns.servingValue, settings.columns.readyValue, settings.columns.pickupValue, ...settings.columns.ignoredStatuses].filter(Boolean))]);
   return result;
 }
 
