@@ -44,7 +44,7 @@ export function App(){
  async function exitMode(){runner.clear();setStaffTab('notifications');setMode(false);if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});}
  async function toggle(id,enabled){if(busy)return;await commit(storage.current.map(item=>item.id===id?{...item,enabled}:item),enabled?'Schedule enabled. Keep this website open.':'Schedule paused.');}
  async function remove(id){if(await commit(storage.current.filter(item=>item.id!==id),'Notification removed.'))if(editingId===id)newNotification();}
- function newNotification(){setEditingId(null);setDraft(freshDraft());setPreviewVisible(true);setError('');requestAnimationFrame(()=>document.getElementById('title')?.focus());}
+ function newNotification(){setStaffTab('notifications');setEditingId(null);setDraft(freshDraft());setPreviewVisible(true);setError('');requestAnimationFrame(()=>document.getElementById('title')?.focus());}
  function duplicate(item){setEditingId(null);setDraft({...item,id:crypto.randomUUID(),enabled:false,lastFired:undefined,weekdays:[...(item.weekdays||[])],dates:[...(item.dates||[])]});setPreviewVisible(true);setError('');announce('Copied to a new draft. Choose Save & schedule to add it.');requestAnimationFrame(()=>document.getElementById('title')?.focus());}
  function edit(item){setEditingId(item.id);setDraft({...item});setPreviewVisible(true);setError('');requestAnimationFrame(()=>document.getElementById('title')?.focus());}
  return <>
