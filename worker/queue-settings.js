@@ -26,6 +26,7 @@ export function validateQueueSettings(input) {
   for (const field of ['waitingValues', 'ignoredStatuses']) if (!Array.isArray(columns[field]) || columns[field].length > 20 || columns[field].some(value => typeof value !== 'string' || value.length > 80)) fail('Check the waiting and finished status labels.');
   const activeStatuses = [columns.readyValue, columns.servingValue, columns.pickupValue, ...columns.waitingValues].map(value => value.trim().toLowerCase());
   if (columns.ignoredStatuses.some(value => activeStatuses.includes(value.trim().toLowerCase()))) fail('Waiting, call-up, and pickup statuses cannot also be finished statuses.');
+  if (columns.priority && !columns.priorityValue.trim()) fail('Enter the Sheet value identifying a class print.');
   const clean = { ...DEFAULT_QUEUE_COLUMNS };
   for (const field of [...fields, 'waitUnit', 'readyValue', 'servingValue', 'nextValue', 'pickupValue', 'priorityValue']) clean[field] = columns[field].trim();
   for (const field of ['waitingValues', 'ignoredStatuses']) clean[field] = [...new Set(columns[field].map(value => value.trim()))];
