@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { loadQueueSettings, saveQueueSettings } from './state';
 import { queueName } from '../shared/queues.js';
 
-const columnFields = [['id','Job ID or timestamp column'],['person','Name column'],['status','Status column'],['job','Print / file column (optional)'],['wait','Estimated time column'],['personKey','Person identifier column (optional)'],['priority','Class print column (optional)']];
+const columnFields = [['id','Job ID or timestamp column'],['person','Name column'],['status','Status column'],['job','Print / file column (optional)'],['printer','Printer name column (optional)'],['wait','Estimated time column'],['personKey','Person identifier column (optional)'],['priority','Class print column (optional)']];
 export function useQueueSettings(queueId) {
   const [data, setData] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState(''), [retry, setRetry] = useState(0);
   useEffect(() => {

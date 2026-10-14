@@ -4,7 +4,7 @@ export function parsePrinterQueue(values, mapping = {}) {
   if (!Array.isArray(values) || values.some(row => !Array.isArray(row))) throw new Error('The queue sheet returned an unreadable table.');
   if (!values.length) return [];
   if (values.length > 501) throw new Error('The queue range contains more than 500 jobs. Choose a smaller active-queue range.');
-  const columns = { id: 'Job ID', person: 'Name', job: 'File', printer: 'Printer', status: 'Status', readyValue: 'Ready', servingValue: 'Printing', nextValue: 'Up Next', waitingValues: ['Queued'], wait: 'Estimated wait', personKey: '', waitUnit: '', start: '', hours: '', priority: '', priorityValue: 'Class', ...mapping };
+  const columns = { id: 'Job ID', person: 'Name', job: 'File', printer: 'Printer', status: 'Status', readyValue: 'Ready', servingValue: 'Printing', nextValue: 'Up Next', waitingValues: ['Queued'], wait: 'Estimated wait', personKey: '', waitUnit: '', start: '', hours: '', priority: '', priorityValue: 'Class', pickupValue: '', ...mapping };
   const headers = values[0].map(value => String(value).trim().toLowerCase());
   const index = {};
   for (const key of ['id', 'person', 'job', 'printer', 'status', 'wait', 'personKey', 'start', 'hours', 'priority']) {
@@ -17,6 +17,7 @@ export function parsePrinterQueue(values, mapping = {}) {
   if (typeof columns.readyValue !== 'string' || !columns.readyValue.trim()) throw new Error('Choose the sheet status that means a print is ready.');
   if (typeof columns.servingValue !== 'string' || typeof columns.nextValue !== 'string' || !Array.isArray(columns.waitingValues) || columns.waitingValues.some(value => typeof value !== 'string') || typeof columns.waitUnit !== 'string' || columns.waitUnit.length > 20) throw new Error('Check the queue display status and wait-time mapping.');
   if (typeof columns.priorityValue !== 'string' || (columns.priority && !columns.priorityValue.trim())) throw new Error('Choose the Sheet value that identifies a class print.');
+  if (typeof columns.pickupValue !== 'string') throw new Error('Check the pickup status label.');
   const ids = new Set();
   return values.slice(1).map((row, offset) => {
     if (!row.some(value => String(value ?? '').trim())) return null;
@@ -26,7 +27,7 @@ export function parsePrinterQueue(values, mapping = {}) {
     if (!id || id.length > 128 || !person || person.length > 120 || (!status && columns.allowBlankStatus !== true) || status.length > 80) throw new Error('Each queue row needs a unique Job ID, name, and status.');
     if (ids.has(id)) throw new Error('Each print needs its own unique Job ID. Duplicate IDs were found.');
     ids.add(id);
-    return { id, person, isClass: !!columns.priority && get('priority').toLowerCase() === columns.priorityValue.trim().toLowerCase(), startedAt: get('start').slice(0,80), printHours: get('hours').slice(0,80), job: get('job').slice(0, 200), printer: get('printer').slice(0, 80), status, upNext: status.toLowerCase() === columns.nextValue.trim().toLowerCase(), ready: status.toLowerCase() === columns.readyValue.trim().toLowerCase(), serving: status.toLowerCase() === columns.servingValue.trim().toLowerCase(), waiting: columns.waitingValues.some(value => value.trim().toLowerCase() === status.toLowerCase()), estimatedWait: get('wait') ? `${get('wait').slice(0,80)}${columns.waitUnit ? ` ${columns.waitUnit}` : ''}` : '', personKey: get('personKey') || person.toLowerCase(), rowOffset: offset + 1, statusIndex: index.status };
+    return { id, person, isClass: !!columns.priority && get('priority').toLowerCase() === columns.priorityValue.trim().toLowerCase(), startedAt: get('start').slice(0,80), printHours: get('hours').slice(0,80), job: get('job').slice(0, 200), printer: get('printer').slice(0, 80), status, pickup: !!columns.pickupValue && status.toLowerCase() === columns.pickupValue.trim().toLowerCase(), upNext: status.toLowerCase() === columns.nextValue.trim().toLowerCase(), ready: status.toLowerCase() === columns.readyValue.trim().toLowerCase(), serving: status.toLowerCase() === columns.servingValue.trim().toLowerCase(), waiting: columns.waitingValues.some(value => value.trim().toLowerCase() === status.toLowerCase()), estimatedWait: get('wait') ? `${get('wait').slice(0,80)}${columns.waitUnit ? ` ${columns.waitUnit}` : ''}` : '', personKey: get('personKey') || person.toLowerCase(), rowOffset: offset + 1, statusIndex: index.status };
   }).filter(Boolean);
 }
 
@@ -53,7 +54,7 @@ export function queueView(jobs) {
     return [...groups.values()];
   }
   const served = people(jobs.filter(job => job.serving));
-  const waiting = people(jobs.filter(job => job.waiting && !job.serving && !job.ready)).sort((a,b) => Number(!!b.isClass)-Number(!!a.isClass));
+  const waiting = people(jobs.filter(job => job.waiting && !job.serving && !job.ready && !job.pickup)).sort((a,b) => Number(!!b.isClass)-Number(!!a.isClass));
   const eligible = waiting.some(person => person.isClass) ? waiting.filter(person => person.isClass) : waiting;
   return { current: served.length === 1 ? served[0] : null, next: eligible.find(job => job.upNext) || eligible[0] || null, waiting, ready: people(jobs.filter(job => job.ready)), servingConflict: served.length > 1 };
 }
@@ -82,7 +83,7 @@ function printMinutes(value) {
 
 export function estimatedQueueWait(jobs, printerDown = false) {
   if (printerDown) return { text: ROLANDO_LABELS.down, reason: 'down' };
-  const waiting = jobs.filter(job => job.waiting && !job.serving && !job.ready);
+  const waiting = jobs.filter(job => job.waiting && !job.serving && !job.ready && !job.pickup);
   const serving = jobs.filter(job => job.serving);
   if (new Set(serving.map(job => job.personKey || job.person.toLowerCase())).size > 1) return { text: 'Not available yet', reason: 'multiple-serving' };
   const durations = [...waiting,...serving].map(job => printMinutes(job.estimatedWait));
@@ -90,4 +91,16 @@ export function estimatedQueueWait(jobs, printerDown = false) {
   const minimum = Math.ceil(durations.reduce((sum,duration) => sum + duration[0],0));
   const maximum = Math.ceil(durations.reduce((sum,duration) => sum + duration[1],0));
   return { minimum, maximum, reason: 'calculated', text: maximum === 0 ? 'No wait' : minimum === maximum ? `${maximum} ${maximum === 1 ? 'minute' : 'minutes'}` : `${minimum}–${maximum} minutes` };
+}
+
+export function queueNotices(previous, current, queueId = 'rolando') {
+  if (queueId !== 'bambu') return newlyReadyJobs(previous,current).map(job=>({job,phase:job.serving?'turn':'pickup'}));
+  if (!previous) return [];
+  const old=new Map(previous.map(job=>[job.id,job]));
+  return current.flatMap(job=>[...(job.serving&&old.get(job.id)?.serving!==true?[{job,phase:'turn'}]:[]),...(job.pickup&&old.get(job.id)?.pickup!==true?[{job,phase:'pickup'}]:[])]);
+}
+
+export function queueNoticeNotification({job,phase},queueId='rolando') {
+  if(queueId!=='bambu')return printReadyNotification(job);
+  return {id:`bambu-${phase}-${job.id}`,title:phase==='turn'?`${job.person}, it’s your turn on Bambu!`:`${job.person}, your Bambu print is ready!`,message:phase==='turn'?'Please come to the DCI Lab Bambu printer.':`Pick up ${job.job||'your print'} on ${job.printer||'Bambu'} at the DCI Lab.`,color:'#a50034',style:'bold',duration:30,sound:false,imageData:''};
 }
