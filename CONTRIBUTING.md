@@ -15,10 +15,12 @@ Before pushing, run:
 
 ```
 npm ci
-npm test
 npm run build
+npm test
 npm run validate
 ```
+
+Build before tests on a fresh checkout: the API tests import the generated page module.
 
 For API changes, also apply local migrations and run `npm run test:api` against a local API server. Never target production with test fixtures. Keep credentials in ignored `.dev.vars` locally and in Site secrets for hosting. Do not commit private keys, generated builds, local databases, test screenshots or temporary files.
 
