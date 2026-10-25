@@ -86,9 +86,9 @@ Between alerts, notification mode shows the single person marked **Serving**, th
 
 ### Christmas display
 
-In **Manage → Notifications → Display appearance**, choose **Christmas** for evergreen accents, string lights, and ornaments on either printer's resting display. Optionally enable **Let it snow**. Choose **Standard** to restore the original appearance. These settings apply immediately and persist only in this browser, not across accounts or devices. Storage restrictions show a warning if the preference cannot be saved.
+In **Manage → Notifications → Display appearance**, choose **Christmas** for evergreen accents, string lights, ornaments, and a quiet snowflake background on either printer's resting display. Optionally enable **Let it snow** for drifting six-point snowflakes. Choose **Standard** to restore the original appearance. These settings apply immediately and persist only in this browser, not across accounts or devices. Storage restrictions show a warning if the preference cannot be saved.
 
-**Pause background motion** pauses snow as well as the standard bubbles. Reduced-motion preferences hide snow entirely. Decorations are noninteractive and hidden from assistive technology; queue status, names, waits, schedules, and full-screen alerts are unchanged. Christmas is automatically enforced November 1 through December 25, inclusive, every year using the display’s local date, including while the page stays open. During that period the theme selector is locked to Christmas; snow remains optional. Outside the season, the saved manual theme is restored.
+**Pause background motion** pauses snow as well as the standard bubbles. Reduced-motion preferences hide falling snow; the still background snowflakes remain. Decorations are noninteractive and hidden from assistive technology; queue status, names, waits, schedules, and full-screen alerts are unchanged. Christmas is automatically enforced November 1 through December 25, inclusive, every year using the display’s local date, including while the page stays open. During that period the theme selector is locked to Christmas; snow remains optional. Outside the season, the saved manual theme is restored.
 
 ### Idle message
 

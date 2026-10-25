@@ -30,10 +30,13 @@
 .christmas-ornaments i:nth-child(2) { top: 38%; left: auto; right: 4%; width: clamp(32px, 4vw, 64px); background: var(--evergreen); }
 .christmas-ornaments i:nth-child(3) { top: 75%; left: 8%; width: 32px; background: var(--gold); }
 .christmas-ornaments i:nth-child(4) { top: 80%; left: auto; right: 9%; width: 48px; background: var(--gold); }
-.christmas-snow { position: absolute; inset: 0; }
-.christmas-snow i { position: absolute; top: -12px; left: var(--left); width: 5px; height: 5px; border-radius: 50%; background: var(--evergreen); opacity: .18; animation: christmas-snowfall var(--duration) linear var(--delay) infinite; }
+.christmas-snow-pattern, .christmas-snow { position: absolute; inset: 0; }
+.christmas-snowflake { position: absolute; left: var(--left); width: var(--size); height: var(--size); color: var(--evergreen); }
+.christmas-snow-pattern .christmas-snowflake { top: var(--top); opacity: .16; transform: rotate(var(--turn)); }
+.christmas-snow-pattern .christmas-snowflake:nth-child(3n) { color: var(--ribbon); opacity: .1; }
+.christmas-snow .christmas-snowflake { top: -30px; opacity: .3; animation: christmas-snowfall var(--duration) linear var(--delay) infinite; }
 @keyframes christmas-snowfall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(24px, 100dvh, 0); } }
-.seasonal-paused .christmas-snow i { animation-play-state: paused; }
+.seasonal-paused .christmas-snowflake { animation-play-state: paused; }
 .seasonal-snow-control { margin-top: 16px; min-height: 44px; }
 #display-theme { width: 100%; min-height: 44px; border: 1px solid var(--border); border-radius: 5px; padding: 8px 12px; background: var(--surface); color: var(--ink); font: inherit; }
 @media (max-width: 700px) { .christmas-ornaments i { opacity: .07; } }
