@@ -84,6 +84,12 @@ Rolando’s printer-wide status comes from the same Sheet **Status** column. The
 
 Between alerts, notification mode shows the single person marked **Serving**, their job description when mapped, the waiting-person count, and the calculated wait. Serving remains current even when it also triggers the call-up notification. Conflicting Serving people show a correction message instead of guessing who is current. With no current job, it says Ready to print. Subtle background bubbles use slow CSS transforms; the header pause/resume control stops them, and reduced-motion preferences disable them. No inactivity timer or system screensaver is installed: keep notification mode open on the lab display. Alerts overlay the resting display and return to it after dismissal.
 
+### Christmas display
+
+In **Manage → Notifications → Display appearance**, choose **Christmas** for evergreen accents, string lights, and ornaments on either printer's resting display. Optionally enable **Let it snow**. Choose **Standard** to restore the original appearance. These settings apply immediately and persist only in this browser, not across accounts or devices. Storage restrictions show a warning if the preference cannot be saved.
+
+**Pause background motion** pauses snow as well as the standard bubbles. Reduced-motion preferences hide snow entirely. Decorations are noninteractive and hidden from assistive technology; queue status, names, waits, schedules, and full-screen alerts are unchanged. Christmas is automatically enforced November 1 through December 25, inclusive, every year using the display’s local date, including while the page stays open. During that period the theme selector is locked to Christmas; snow remains optional. Outside the season, the saved manual theme is restored.
+
 ### Idle message
 
 In Manage, edit Idle message and choose Save message. The wording updates immediately in notification mode and is saved for the signed-in account. It replaces Ready to print when no current job is being served; current-job names and printer-wide Sheet statuses continue to take priority. The idle capsule no longer shows the Rolando label.

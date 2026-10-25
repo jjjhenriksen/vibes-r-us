@@ -1,0 +1,40 @@
+/* Seasonal styling is restricted to the resting display, never an alert. */
+.theme-christmas {
+  --evergreen: hsl(158 48% 21%);
+  --evergreen-soft: hsl(145 26% 94%);
+  --ribbon: hsl(343 100% 32%);
+  --gold: hsl(41 65% 66%);
+  --winter-paper: hsl(40 50% 98%);
+  --ink: var(--evergreen);
+  --muted: hsl(155 15% 34%);
+  --border: hsl(146 19% 80%);
+  --surface: var(--winter-paper);
+  --accent: var(--ribbon);
+}
+.notification-mode.theme-christmas:has(.simple-queue) { background: var(--winter-paper); }
+.theme-christmas .queue-app-header, .theme-christmas .next-reminder { background: var(--winter-paper); }
+.theme-christmas .rolando-rest { background: transparent; }
+.theme-christmas .rolando-current { background: var(--evergreen-soft); border-color: var(--border); }
+.theme-christmas .rest-bubbles { display: none; }
+.theme-christmas .printer-dashboard, .theme-christmas .queue-app-header, .theme-christmas .next-reminder { z-index: 1; }
+.theme-christmas .queue-app-header, .theme-christmas .next-reminder { position: relative; }
+.theme-christmas .printer-dashboard { padding-top: 56px; }
+.rolando-rest > .christmas-decorations { z-index: 0; position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.christmas-lights { position: absolute; top: 16px; left: 0; right: 0; display: flex; justify-content: space-around; border-top: 2px solid var(--evergreen); }
+.christmas-lights i { width: 10px; height: 16px; border-radius: 3px 3px 50% 50%; background: var(--gold); margin-top: 7px; position: relative; }
+.christmas-lights i::before { content: ''; position: absolute; width: 2px; height: 8px; background: var(--evergreen); bottom: 100%; left: 4px; }
+.christmas-lights i:nth-child(3n) { background: var(--ribbon); }
+.christmas-lights i:nth-child(3n + 1) { background: var(--evergreen); }
+.christmas-ornaments i { position: absolute; width: clamp(40px, 6vw, 88px); aspect-ratio: 1; border-radius: 50%; background: var(--ribbon); opacity: .12; top: 26%; left: 3%; }
+.christmas-ornaments i::before { content: ''; position: absolute; width: 1px; height: 40vh; bottom: 100%; left: 50%; background: var(--evergreen); }
+.christmas-ornaments i:nth-child(2) { top: 38%; left: auto; right: 4%; width: clamp(32px, 4vw, 64px); background: var(--evergreen); }
+.christmas-ornaments i:nth-child(3) { top: 75%; left: 8%; width: 32px; background: var(--gold); }
+.christmas-ornaments i:nth-child(4) { top: 80%; left: auto; right: 9%; width: 48px; background: var(--gold); }
+.christmas-snow { position: absolute; inset: 0; }
+.christmas-snow i { position: absolute; top: -12px; left: var(--left); width: 5px; height: 5px; border-radius: 50%; background: var(--evergreen); opacity: .18; animation: christmas-snowfall var(--duration) linear var(--delay) infinite; }
+@keyframes christmas-snowfall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(24px, 100dvh, 0); } }
+.seasonal-paused .christmas-snow i { animation-play-state: paused; }
+.seasonal-snow-control { margin-top: 16px; min-height: 44px; }
+#display-theme { width: 100%; min-height: 44px; border: 1px solid var(--border); border-radius: 5px; padding: 8px 12px; background: var(--surface); color: var(--ink); font: inherit; }
+@media (max-width: 700px) { .christmas-ornaments i { opacity: .07; } }
+@media (prefers-reduced-motion: reduce) { .christmas-snow { display: none; } }
