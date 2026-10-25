@@ -3,7 +3,7 @@ import { QueueSheet } from './queue-sheet';
 import { QueueSettings,QueueSelector } from './queue-settings';
 import { NextReminder } from './next-reminder';
 import { IdleMessageSettings,useIdleMessage } from './idle-message';
-import { PrinterQueue,PrinterStatusEditor,usePrinterQueue } from './printer-queue';
+import { PrinterDisplays,PrinterStatusEditor,usePrinterQueue } from './printer-queue';
 import { scheduleLabel } from '../shared/schedule.js';
 import { useEffect,useRef,useState,useCallback } from 'react';
 import { Maximize2,Plus,RotateCcw,X,CheckCircle2,Monitor,Clock3,CirclePause,CirclePlay } from 'lucide-react';
@@ -15,6 +15,7 @@ import chapmanLogo from '../assets/chapman-logo.png';
 const freshDraft=()=>({...DEFAULTS[0],id:crypto.randomUUID(),title:'',message:'',enabled:false});
 export function App(){
  const [items,setItems]=useState([]),[draft,setDraft]=useState(freshDraft),[editingId,setEditingId]=useState(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[status,setStatus]=useState(''),[previewVisible,setPreviewVisible]=useState(true),[mode,setMode]=useState(true),[fullScreen,setFullScreen]=useState(false);
+ const [displayQueueId,setDisplayQueueId]=useState('both');
  const [queueId,setQueueId]=useState('rolando'),[staffTab,setStaffTab]=useState('notifications');
  const idleMessage=useIdleMessage();
  const displayTheme=useDisplayTheme();
@@ -63,7 +64,7 @@ export function App(){
    <div className="website-guidance"><Clock3 size={20}/><div><p>Keep this website open for scheduled alerts.</p><span>Notification mode fills your display. Alerts cannot appear over other apps or while this page is closed.</span></div>{loadFailed.current&&<button className="outline-button" onClick={reload}>Retry loading</button>}</div>
   </div></main>
   <div className={`status-message ${status?'visible':''}`} role="status" aria-live="polite">{status&&<><CheckCircle2 size={19}/><span>{status}</span><button aria-label="Dismiss status" onClick={()=>setStatus('')}><X size={17}/></button></>}</div>
-  {mode&&<section className={`notification-mode theme-${displayTheme.appearance.theme}`} role="dialog" aria-modal="true" aria-label="Notification mode"><div className="queue-app-header"><div className="queue-brand"><img className="mode-logo" src={chapmanLogo} alt="Chapman University"/><span className="queue-app-name">Vibes-R-Us</span></div><div className="queue-header-actions"><QueueSelector value={queueId} onChange={setQueueId}/><button className="bubble-motion-button" aria-label={bubblesPaused?'Resume background motion':'Pause background motion'} title={bubblesPaused?'Resume background motion':'Pause background motion'} onClick={()=>setBubblesPaused(value=>!value)}>{bubblesPaused?<CirclePlay size={20}/>:<CirclePause size={20}/>}</button><button className="queue-manage-button outline-button" onClick={exitMode}>Manage</button><button className="primary-button" onClick={enterMode}><Maximize2 size={17}/>{fullScreen?'Full screen on':'Full screen'}</button></div></div><PrinterQueue queue={printerQueue} queueId={queueId} idleMessage={idleMessage.message} bubblesPaused={bubblesPaused||!!runner.active}>{displayTheme.appearance.theme==='christmas'&&<ChristmasDecorations snow={displayTheme.appearance.snow} paused={bubblesPaused||!!runner.active}/>}</PrinterQueue><NextReminder items={items} fired={runner.fired} loading={busy} failed={loadFailed.current}/></section>}
+  {mode&&<section className={`notification-mode theme-${displayTheme.appearance.theme}`} role="dialog" aria-modal="true" aria-label="Notification mode"><div className="queue-app-header"><div className="queue-brand"><img className="mode-logo" src={chapmanLogo} alt="Chapman University"/><span className="queue-app-name">Vibes-R-Us</span></div><div className="queue-header-actions"><QueueSelector value={displayQueueId} onChange={setDisplayQueueId} allowBoth/><button className="bubble-motion-button" aria-label={bubblesPaused?'Resume background motion':'Pause background motion'} title={bubblesPaused?'Resume background motion':'Pause background motion'} onClick={()=>setBubblesPaused(value=>!value)}>{bubblesPaused?<CirclePlay size={20}/>:<CirclePause size={20}/>}</button><button className="queue-manage-button outline-button" onClick={exitMode}>Manage</button><button className="primary-button" onClick={enterMode}><Maximize2 size={17}/>{fullScreen?'Full screen on':'Full screen'}</button></div></div><PrinterDisplays queues={{rolando:rolandoQueue,bambu:bambuQueue}} queueId={displayQueueId} idleMessage={idleMessage.message} bubblesPaused={bubblesPaused||!!runner.active}>{displayTheme.appearance.theme==='christmas'&&<ChristmasDecorations snow={displayTheme.appearance.snow} paused={bubblesPaused||!!runner.active}/>}</PrinterDisplays><NextReminder items={items} fired={runner.fired} loading={busy} failed={loadFailed.current}/></section>}
   <dialog ref={overlayDialog} className="browser-overlay" aria-label="Full-screen notification" onCancel={event=>{event.preventDefault();runner.dismiss();}}>{runner.active&&<Notification key={runner.active.popupKey} notification={runner.active} onDismiss={runner.dismiss}/>}</dialog>
  </>;
 }

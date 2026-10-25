@@ -103,3 +103,7 @@ Choose Countdown in Manage, enter a title (for example, The DCI Lab is closing i
 ### First three people waiting
 
 Notification mode lists the first three distinct waiting people in stable Sheet order within class-priority groups beneath the waiting count and estimated wait. People being served or already finished are excluded. Fewer than three people shows only the available names; an empty or paused queue hides the list. The total waiting count still includes everyone waiting. The existing floating bubbles, pause control and reduced-motion behavior remain active.
+
+### Both printers on one display
+
+Notification mode opens with **Both printers** selected. Rolando and Bambu appear side by side on wide screens and stack below 800px. Each keeps its own current job, queue count, wait calculation, waiting list, connection errors and outage state. Select Rolando or Bambu for the original single-printer display. Staff Sheet/settings selection remains independent. Layout colors inherit the active theme, including seasonal themes.
