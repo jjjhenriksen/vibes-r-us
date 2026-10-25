@@ -13,8 +13,8 @@ export function useQueueSettings(queueId) {
   return { data, loading, error, retry: () => setRetry(value => value + 1), setData };
 }
 
-export function QueueSelector({ value, onChange }) {
-  return <div className="queue-selector" role="group" aria-label="Printer queue">{['rolando','bambu'].map(id => <button type="button" key={id} aria-pressed={value === id} onClick={() => onChange(id)}>{queueName(id)}</button>)}</div>;
+export function QueueSelector({ value, onChange, allowBoth = false }) {
+  return <div className="queue-selector" role="group" aria-label="Printer queue">{(allowBoth ? ['both','rolando','bambu'] : ['rolando','bambu']).map(id => <button type="button" key={id} aria-pressed={value === id} onClick={() => onChange(id)}>{id === 'both' ? 'Both printers' : queueName(id)}</button>)}</div>;
 }
 
 export function QueueSettings({ queueId, onSaved }) {

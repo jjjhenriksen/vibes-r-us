@@ -1,7 +1,7 @@
 import { estimatedBambuWait, formatLabTime, labIsOpen } from '../shared/bambu-wait.js';
 import { queueName } from '../shared/queues.js';
 import { DEFAULT_IDLE_MESSAGE } from '../shared/idle-message.js';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { RefreshCw, AlertCircle, ExternalLink } from 'lucide-react';
 import { loadPrinterQueue, claimReadyPrint, updatePrintStatus, loadPrinterSheet, savePrinterSheet } from './state';
 import { queueNoticeBatch, queueNoticeNotification, queueView, estimatedQueueWait } from '../shared/printer-queue.js';
@@ -59,7 +59,17 @@ export function usePrinterQueue(enabled, onReady, queueId = 'rolando') {
   return { ...state, refresh, update, updating };
 }
 
-export function PrinterQueue({ queue, bubblesPaused = false, idleMessage = DEFAULT_IDLE_MESSAGE, queueId = 'rolando', children }) {
+export function PrinterDisplays({ queues, queueId, children, ...props }) {
+  if (queueId !== 'both') return <PrinterQueue queue={queues[queueId]} queueId={queueId} {...props}>{children}</PrinterQueue>;
+  return <div className="both-printers-grid" aria-label="Both printer queues">
+    {['rolando', 'bambu'].map(id => <section className="printer-display-panel" aria-label={`${queueName(id)} queue`} key={id}>
+      <PrinterQueue queue={queues[id]} queueId={id} {...props} showName>{children}</PrinterQueue>
+    </section>)}
+  </div>;
+}
+
+export function PrinterQueue({ queue, bubblesPaused = false, idleMessage = DEFAULT_IDLE_MESSAGE, queueId = 'rolando', children, showName = false }) {
+  const waitingTitleId = useId();
   const jobs = queue.data?.jobs ?? [], connected = queue.data?.configured;
   const view = queueView(jobs);
   const printerStatus = queue.data?.printerStatus || (queue.data?.printerDown ? 'down' : 'available');
@@ -67,6 +77,7 @@ export function PrinterQueue({ queue, bubblesPaused = false, idleMessage = DEFAU
   const estimate = queueId === 'bambu' ? estimatedBambuWait(jobs) : estimatedQueueWait(jobs, paused);
   return <div className={`printer-dashboard quiet-queue simple-queue rolando-rest ${bubblesPaused ? 'bubbles-paused' : ''}`}>
     {children}
+    {showName && <h2 className="printer-panel-name">{queueName(queueId)}<span>{queueId === 'bambu' ? '3D printer' : 'Sticker printer'}</span></h2>}
     <div className="rest-bubbles" aria-hidden="true"><span/><span/><span/><span/></div>
     <h1 className="visually-hidden">{queueName(queueId)} printer queue</h1>
     {queue.error && <div className="queue-error" role="alert"><AlertCircle size={20}/><div><strong>{queue.data?.updatedAt ? 'Showing the last update' : 'Queue unavailable'}</strong><p>{queue.error}</p></div></div>}
@@ -77,8 +88,8 @@ export function PrinterQueue({ queue, bubblesPaused = false, idleMessage = DEFAU
         {view.current?.job && <p className="rolando-job">{view.current.job}</p>}
       </section>
       <div className="simple-queue-facts"><section aria-label="People in the queue"><h2 className="visually-hidden">People waiting</h2><p className="queue-count-sentence"><strong>{view.waiting.length}</strong><span>{view.waiting.length === 1 ? 'person is waiting' : 'people are waiting'}</span></p></section><section aria-label="Estimated wait"><h2>Estimated wait</h2><strong className={`wait-in-words ${estimate.reason !== 'calculated' ? 'unavailable' : ''}`}>{estimate.text}</strong>{queueId==='bambu'&&estimate.availableAt&&estimate.text!=='No wait'&&<p className="bambu-availability">Earliest start: {formatLabTime(estimate.availableAt)} Pacific</p>}</section></div>
-      {view.waiting.length > 0 && <section className="waiting-preview" aria-labelledby="waiting-preview-title">
-        <h2 id="waiting-preview-title">Waiting in line</h2>
+      {view.waiting.length > 0 && <section className="waiting-preview" aria-labelledby={waitingTitleId}>
+        <h2 id={waitingTitleId}>Waiting in line</h2>
         <ol role="list">{view.waiting.slice(0, 3).map((person, index) => <li key={person.personKey || person.id}>
           <span className="waiting-position" aria-hidden="true">{index + 1}</span><span className="waiting-person">{person.person}{person.isClass && <small className="class-print-badge">Class print</small>}</span>
         </li>)}</ol>
