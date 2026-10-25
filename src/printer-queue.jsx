@@ -59,13 +59,14 @@ export function usePrinterQueue(enabled, onReady, queueId = 'rolando') {
   return { ...state, refresh, update, updating };
 }
 
-export function PrinterQueue({ queue, bubblesPaused = false, idleMessage = DEFAULT_IDLE_MESSAGE, queueId = 'rolando' }) {
+export function PrinterQueue({ queue, bubblesPaused = false, idleMessage = DEFAULT_IDLE_MESSAGE, queueId = 'rolando', children }) {
   const jobs = queue.data?.jobs ?? [], connected = queue.data?.configured;
   const view = queueView(jobs);
   const printerStatus = queue.data?.printerStatus || (queue.data?.printerDown ? 'down' : 'available');
   const paused = printerStatus !== 'available';
   const estimate = queueId === 'bambu' ? estimatedBambuWait(jobs) : estimatedQueueWait(jobs, paused);
   return <div className={`printer-dashboard quiet-queue simple-queue rolando-rest ${bubblesPaused ? 'bubbles-paused' : ''}`}>
+    {children}
     <div className="rest-bubbles" aria-hidden="true"><span/><span/><span/><span/></div>
     <h1 className="visually-hidden">{queueName(queueId)} printer queue</h1>
     {queue.error && <div className="queue-error" role="alert"><AlertCircle size={20}/><div><strong>{queue.data?.updatedAt ? 'Showing the last update' : 'Queue unavailable'}</strong><p>{queue.error}</p></div></div>}
