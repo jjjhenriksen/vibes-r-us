@@ -107,3 +107,7 @@ Notification mode lists the first three distinct waiting people in stable Sheet 
 ### Both printers on one display
 
 Notification mode opens with **Both printers** selected. Rolando and Bambu appear side by side on wide screens and stack below 800px. Each keeps its own current job, queue count, wait calculation, waiting list, connection errors and outage state. Select Rolando or Bambu for the original single-printer display. Staff Sheet/settings selection remains independent. Layout colors inherit the active theme, including seasonal themes.
+
+### Halloween display
+
+Every October 1–31 (local display date), notification mode automatically uses Halloween: warm cream, pumpkin accents, plum text, pennant garlands, bats, a moon and a pumpkin. Decorations are static with no flashing. On November 1 it changes to Christmas; after December 25 it returns to the saved off-season preference. The theme menu allows Standard, Halloween or Christmas outside these seasonal windows. Alerts, queue data and motion controls retain their existing behavior.
