@@ -42,11 +42,18 @@ export function DisplayThemeSettings({ settings }) {
   </section>;
 }
 
+function Snowflake({ style }) {
+  return <svg focusable="false" className="christmas-snowflake" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" style={style}>
+    {[0, 60, 120, 180, 240, 300].map(angle => <path key={angle} transform={`rotate(${angle} 20 20)`} d="M20 20V3M20 10L15 6M20 10L25 6M20 16L16 13M20 16L24 13"/>)}
+  </svg>;
+}
+
 export function ChristmasDecorations({ snow, paused }) {
   return <div className={`christmas-decorations ${paused ? 'seasonal-paused' : ''}`} aria-hidden="true">
     <div className="christmas-lights">{Array.from({ length: 18 }, (_, index) => <i key={index}/>)}</div>
     <div className="christmas-ornaments"><i/><i/><i/><i/></div>
-    {snow && <div className="christmas-snow">{Array.from({ length: 24 }, (_, index) => <i key={index} style={{ '--left': `${(index * 43 + 7) % 100}%`, '--delay': `${-index * 1.7}s`, '--duration': `${14 + index % 9}s` }}/>)}</div>}
+    <div className="christmas-snow-pattern">{Array.from({ length: 18 }, (_, index) => <Snowflake key={index} style={{ '--left': `${(index * 43 + 4) % 96}%`, '--top': `${(index * 29 + 9) % 90}%`, '--size': `${28 + index % 4 * 12}px`, '--turn': `${index * 17}deg` }}/>)}</div>
+    {snow && <div className="christmas-snow">{Array.from({ length: 24 }, (_, index) => <Snowflake key={index} style={{ '--left': `${(index * 43 + 7) % 100}%`, '--size': `${12 + index % 4 * 4}px`, '--delay': `${-index * 1.7}s`, '--duration': `${14 + index % 9}s` }}/>)}</div>}
   </div>;
 }
 
