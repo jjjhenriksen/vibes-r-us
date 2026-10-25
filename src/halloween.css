@@ -1,0 +1,32 @@
+/* Halloween decor is still and stays behind queue text, never over alerts. */
+.theme-halloween {
+  --autumn-ink: hsl(267 24% 20%);
+  --pumpkin: hsl(24 80% 35%);
+  --autumn-paper: hsl(38 70% 97%);
+  --autumn-soft: hsl(31 65% 92%);
+  --ink: var(--autumn-ink);
+  --muted: hsl(266 12% 37%);
+  --border: hsl(30 28% 78%);
+  --surface: var(--autumn-paper);
+  --accent: var(--pumpkin);
+}
+.notification-mode.theme-halloween:has(.simple-queue), .theme-halloween .queue-app-header, .theme-halloween .next-reminder { background: var(--autumn-paper); }
+.theme-halloween .rolando-rest { background: transparent; }
+.theme-halloween .rolando-current { background: var(--autumn-soft); border-color: var(--border); }
+.theme-halloween .rest-bubbles { display: none; }
+.theme-halloween .printer-dashboard { padding-top: 56px; }
+.theme-halloween .printer-dashboard, .theme-halloween .queue-app-header, .theme-halloween .next-reminder { z-index: 1; }
+.theme-halloween .queue-app-header, .theme-halloween .next-reminder { position: relative; }
+.rolando-rest > .halloween-decorations { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.halloween-garland { position: absolute; top: 16px; left: 0; right: 0; display: flex; justify-content: space-around; border-top: 2px solid var(--autumn-ink); }
+.halloween-garland i { width: 18px; height: 24px; background: var(--pumpkin); clip-path: polygon(0 0,100% 0,50% 100%); opacity: .8; }
+.halloween-garland i:nth-child(even) { background: var(--autumn-ink); }
+.halloween-moon { position: absolute; top: 12%; right: 5%; width: 72px; height: 72px; border-radius: 50%; background: hsl(38 70% 80%); opacity: .35; }
+.halloween-bat { position: absolute; width: 64px; fill: var(--autumn-ink); opacity: .12; }
+.bat-one { top: 24%; left: 4%; transform: rotate(-15deg); }
+.bat-two { top: 42%; right: 3%; transform: rotate(18deg); width: 44px; }
+.halloween-pumpkin { position: absolute; bottom: 5%; left: 4%; width: 72px; height: 56px; border-radius: 44%; background: var(--pumpkin); opacity: .15; }
+.halloween-pumpkin::before { content: ''; position: absolute; width: 10px; height: 14px; top: -10px; left: 32px; background: var(--autumn-ink); border-radius: 4px; transform: rotate(12deg); }
+.halloween-pumpkin i,.halloween-pumpkin span { position: absolute; inset: 0 14px; border-left: 2px solid var(--autumn-ink); border-right: 2px solid var(--autumn-ink); border-radius: 50%; }
+.halloween-pumpkin span { inset: 0 28px; }
+@media(max-width:700px) { .halloween-bat,.halloween-pumpkin { opacity: .08; } }
