@@ -35,6 +35,28 @@ export function nextReminder(items, now = new Date(), fired = {}) {
   return items.map(item => nextOccurrence(item, now, fired[item.id])).filter(Boolean).sort((a, b) => a.startsAt - b.startsAt || a.target - b.target)[0] ?? null;
 }
 
+export function previousReminder(items, now = new Date()) {
+  let previous = null;
+  for (const item of items) {
+    if (!item.enabled || validateSchedule(item) || validateReminder(item) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.time)) continue;
+    const [hours, minutes] = item.time.split(':').map(Number);
+    const schedule = normalizeSchedule(item);
+    const days = schedule.scheduleType === 'dates' ? schedule.dates.map(day => {
+      const [year, month, date] = day.split('-').map(Number);
+      return new Date(year, month - 1, date, 12);
+    }) : Array.from({length: 10}, (_, offset) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1 - offset, 12));
+    for (const day of days) {
+      const target = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hours, minutes);
+      if (target.getHours() !== hours || target.getMinutes() !== minutes) continue;
+      const occurrence = occurrenceForDate(target);
+      if (!isScheduledOccurrence(item, occurrence)) continue;
+      const startsAt = target.getTime() - (item.kind === 'countdown' ? (item.countdownMinutes ?? 15) * 60000 : 0);
+      if (startsAt <= now.getTime() && (!previous || startsAt > previous.startsAt)) previous = {item, occurrence, target: target.getTime(), startsAt};
+    }
+  }
+  return previous;
+}
+
 export function durationParts(milliseconds) {
   const total = Math.max(0, Math.ceil(milliseconds / 60000));
   const days = Math.floor(total / 1440), hours = Math.floor((total % 1440) / 60), minutes = total % 60;

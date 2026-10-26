@@ -1,10 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nextOccurrence, nextReminder, formatRemaining, durationParts, countdownMinutesRemaining, validateReminder } from '../shared/reminders.js';
+import { nextOccurrence, nextReminder, previousReminder, formatRemaining, durationParts, countdownMinutesRemaining, validateReminder } from '../shared/reminders.js';
 
 process.env.TZ = 'America/Los_Angeles';
 const base = { id: 'door', enabled: true, title: 'Close Tech Shop Door', time: '17:00' };
 const local = (day, hours, minutes = 0) => new Date(2026, 9, day, hours, minutes);
+
+test('previous reminder follows actual schedule boundaries, including countdowns and earlier dates', () => {
+  const later = {...base,id:'later',time:'18:00'};
+  assert.equal(previousReminder([base,later],local(12,17,30)).item.id,'door');
+  assert.equal(previousReminder([base,later],local(12,16)).item.id,'later');
+  assert.equal(previousReminder([{...base,enabled:false}],local(12,18)),null);
+  assert.equal(previousReminder([{...base,scheduleType:'dates',dates:['2026-10-01']}],local(12,12)).occurrence,'2026-10-01T17:00');
+  const midnight={...base,kind:'countdown',time:'00:15',countdownMinutes:30,scheduleType:'dates',dates:['2026-10-13']};
+  assert.equal(previousReminder([midnight],local(12,23,50)).startsAt,local(12,23,45).getTime());
+  assert.equal(previousReminder([midnight],local(12,23,44)),null);
+  assert.equal(previousReminder([{...base,scheduleType:'dates',dates:['2027-03-14'],time:'02:30'}],new Date(2027,2,14,4)),null);
+});
 
 test('next-reminder chooses the earliest enabled schedule and skips delivered occurrences', () => {
   const items = [base, { ...base, id: 'later', time: '18:00' }, { ...base, id: 'paused', enabled: false, time: '16:00' }];

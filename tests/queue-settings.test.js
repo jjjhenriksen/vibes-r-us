@@ -51,6 +51,8 @@ test('header-only discovery projects selected queue columns and never requests u
     return new Response('"Timestamp","Name","Email","Status","Est. Time","Private notes"\n',{headers:{'content-type':'text/csv'}});
   });
   assert.equal(query,'select B,C,E,F');
+  const bambuQuery=await publicQueueQuery(url,{id:'Timestamp',person:'Name',status:'Status',wait:'Est. Time'},'Responses!B1:G2000',async()=>new Response('"Timestamp","Name","Email","Status","Est. Time","Private notes"\n',{headers:{'content-type':'text/csv'}}),{ignoreIdOnly:true});
+  assert.equal(bambuQuery,'select B,C,E,F where C is not null or E is not null or F is not null');
   await assert.rejects(publicQueueQuery(url,{id:'Missing'},'Responses!B1:G2000',async()=>new Response('"Timestamp"\n',{headers:{'content-type':'text/csv'}})),/Missing/);
 });
 

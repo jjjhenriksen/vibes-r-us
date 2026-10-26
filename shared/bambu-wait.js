@@ -59,7 +59,7 @@ export function estimatedBambuWait(jobs, now=Date.now()) {
   let cursor=now;
   if(current.length) {
     const start=parsePrintStart(current[0].startedAt),duration=printDurationHours(current[0].printHours);
-    if(start===null||duration===null)return {text:'Add start time and print hours',reason:'missing-current-time'};
+    if(start===null||duration===null)return {text:'Add start time and slicer estimate',reason:'missing-current-time'};
     if(start>now)return {text:'Check print start time',reason:'future-start'};
     const finish=start+duration*HOUR;
     if(finish<now)return {text:'Update current print time',reason:'overdue'};
@@ -68,7 +68,7 @@ export function estimatedBambuWait(jobs, now=Date.now()) {
   const waiting=jobs.filter(job=>job.waiting&&!job.serving&&!job.ready&&!job.pickup).sort((a,b)=>Number(!!b.isClass)-Number(!!a.isClass));
   for(const job of waiting) {
     const duration=printDurationHours(job.printHours);
-    if(duration===null)return {text:'Add print hours',reason:'missing-duration'};
+    if(duration===null)return {text:'Add slicer estimate',reason:'missing-duration'};
     cursor=nextLabOpening(cursor)+duration*HOUR;
   }
   const availableAt=nextLabOpening(cursor),remaining=Math.max(0,availableAt-now);

@@ -44,7 +44,7 @@ export async function readPrinterQueue(env, fetcher = fetch, fresh = false) {
   if (publicRead) {
     const url = new URL(`https://docs.google.com/spreadsheets/d/${env.PRINTER_QUEUE_SHEET_ID}/gviz/tq`);
     url.search = new URLSearchParams({tqx:'out:csv',headers:'1',range:env.PRINTER_QUEUE_RANGE,tq:env.PRINTER_QUEUE_PUBLIC_QUERY || 'select *'}).toString();
-    if (!env.PRINTER_QUEUE_PUBLIC_QUERY) url.searchParams.set('tq', await publicQueueQuery(url, mapping, env.PRINTER_QUEUE_RANGE, fetcher));
+    if (!env.PRINTER_QUEUE_PUBLIC_QUERY) url.searchParams.set('tq', await publicQueueQuery(url, mapping, env.PRINTER_QUEUE_RANGE, fetcher, { ignoreIdOnly: env.PRINTER_QUEUE_ID === 'bambu' }));
     response = await fetcher(url.href, {signal:AbortSignal.timeout(10000)});
     if (!response.headers.get('content-type')?.includes('text/csv')) throw error('The queue Sheet is no longer readable through its shared link. The site owner needs to check Google access.');
   } else {

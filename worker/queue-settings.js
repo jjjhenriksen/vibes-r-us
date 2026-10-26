@@ -4,7 +4,7 @@ import { printerQueueRoute } from './printer-queue.js';
 
 const json = value => Response.json(value, { headers: { 'cache-control': 'private, no-store' } });
 const fail = message => { throw Object.assign(new Error(message), { status: 400 }); };
-const fields = ['id', 'person', 'job', 'printer', 'status', 'wait', 'personKey', 'priority', 'start', 'hours'];
+const fields = ['id', 'person', 'job', 'quantity', 'printer', 'status', 'wait', 'personKey', 'priority', 'start', 'hours'];
 
 export function validateQueueSettings(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) fail('Check the queue settings.');
@@ -14,8 +14,8 @@ export function validateQueueSettings(input) {
     const rows = /!\$?[A-Za-z]+\$?([1-9]\d*):\$?[A-Za-z]+\$?([1-9]\d*)$/.exec(input.range);
     if (!rows || !Number.isSafeInteger(Number(rows[1])) || !Number.isSafeInteger(Number(rows[2])) || Number(rows[2]) < Number(rows[1]) || Number(rows[2]) - Number(rows[1]) > 2000) fail('Choose a Sheet range with no more than 2,000 response rows.');
   }
-  const columns = input.columns;
-  if (!columns || typeof columns !== 'object' || Array.isArray(columns)) fail('Match the Sheet columns before saving.');
+  if (!input.columns || typeof input.columns !== 'object' || Array.isArray(input.columns)) fail('Match the Sheet columns before saving.');
+  const columns = { ...DEFAULT_QUEUE_COLUMNS, ...input.columns };
   for (const field of [...fields, 'waitUnit', 'readyValue', 'servingValue', 'nextValue', 'pickupValue', 'priorityValue']) {
     if (typeof columns[field] !== 'string' || columns[field].length > 120) fail('Column names and status labels can have up to 120 characters.');
   }
@@ -87,7 +87,7 @@ export async function queueRoute(request, env, user, fetcher = fetch) {
     if (raw.length > 12000) fail('Queue settings are too large.');
     let value; try { value = JSON.parse(raw); } catch { fail('Check the queue settings.'); }
     const settings = validateQueueSettings(value);
-    if (id === 'bambu' && settings.url && (!settings.columns.start || !settings.columns.hours)) fail('Match the Bambu start time and total print-hours columns.');
+    if (id === 'bambu' && settings.url && (!settings.columns.start || !settings.columns.hours)) fail('Match the Bowser start time and total print-hours columns.');
     if (id === 'rolando' && !settings.url) fail('Keep a Sheet link for Rolando.');
     if (id === 'rolando') await printerSheetRoute(new Request(request.url, { method: 'PUT', body: JSON.stringify({ url: settings.url }) }), env, user);
     await env.DB.prepare('INSERT INTO queue_settings(user_id,queue_id,payload) VALUES(?,?,?) ON CONFLICT(user_id,queue_id) DO UPDATE SET payload = excluded.payload').bind(user, id, JSON.stringify(settings)).run();

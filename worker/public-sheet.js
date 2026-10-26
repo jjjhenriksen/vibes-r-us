@@ -29,12 +29,24 @@ export async function publicQueueRows(values, mapping) {
   if ([idIndex,personIndex,statusIndex].includes(-1)) return values;
   const ignored = mapping.ignoredStatuses || [];
   if (!Array.isArray(ignored) || ignored.some(value => typeof value !== 'string')) throw new Error('Check the ignored queue statuses.');
-  const active = values.slice(1).filter(row => row.some(value => String(value || '').trim()) && !rolandoMarker(row[statusIndex], mapping) && !ignored.some(status => status.toLowerCase() === String(row[statusIndex] || '').trim().toLowerCase()));
-  return [values[0], ...await Promise.all(active.map(async row => {
+  const manualCounts = new Map();
+  const rows = values.slice(1).map(row => {
+    const name = String(row[personIndex] || '').trim();
+    let manualNumber = 0;
+    if (!row[idIndex] && name && mapping.id.trim().toLowerCase() === 'timestamp' && mapping.allowBlankStatus === true) {
+      manualNumber = (manualCounts.get(name.toLowerCase()) || 0) + 1;
+      manualCounts.set(name.toLowerCase(), manualNumber);
+    }
+    return { row, manualNumber };
+  });
+  const active = rows.filter(({row}) => row.some(value => String(value || '').trim()) && !rolandoMarker(row[statusIndex], mapping) && !ignored.some(status => status.toLowerCase() === String(row[statusIndex] || '').trim().toLowerCase()));
+  return [values[0], ...await Promise.all(active.map(async ({row, manualNumber}) => {
     const next = [...row];
-    if (!row[idIndex] || !row[personIndex]) return next;
+    if ((!row[idIndex] && !manualNumber) || !row[personIndex]) return next;
     // Form timestamps can repeat. Combine timestamp and name without exposing student identifiers.
-    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([String(row[idIndex]).trim(),String(row[personIndex]).trim()])));
+    // Manually entered rows have no timestamp; count same-name entries before filtering statuses.
+    const identity = manualNumber ? ['manual', String(row[personIndex]).trim().toLowerCase(), manualNumber] : [String(row[idIndex]).trim(),String(row[personIndex]).trim()];
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(identity)));
     next[idIndex] = [...new Uint8Array(bytes)].map(value => value.toString(16).padStart(2,'0')).join('');
     return next;
   }))];

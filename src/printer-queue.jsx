@@ -1,10 +1,11 @@
-import { estimatedBambuWait, formatLabTime, labIsOpen } from '../shared/bambu-wait.js';
+import { estimatedBambuWait, formatLabTime, labIsOpen, printDurationHours } from '../shared/bambu-wait.js';
+import { formatRemaining } from '../shared/reminders.js';
 import { queueName } from '../shared/queues.js';
 import { DEFAULT_IDLE_MESSAGE } from '../shared/idle-message.js';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { RefreshCw, AlertCircle, ExternalLink } from 'lucide-react';
 import { loadPrinterQueue, claimReadyPrint, updatePrintStatus, loadPrinterSheet, savePrinterSheet } from './state';
-import { queueNoticeBatch, queueNoticeNotification, queueView, estimatedQueueWait } from '../shared/printer-queue.js';
+import { queueNoticeBatch, queueNoticeNotification, queueView, currentJobHeading, estimatedQueueWait } from '../shared/printer-queue.js';
 import { ROLANDO_LABELS } from '../shared/rolando-status.js';
 
 export function usePrinterQueue(enabled, onReady, queueId = 'rolando') {
@@ -74,25 +75,32 @@ export function PrinterQueue({ queue, bubblesPaused = false, idleMessage = DEFAU
   const view = queueView(jobs);
   const printerStatus = queue.data?.printerStatus || (queue.data?.printerDown ? 'down' : 'available');
   const paused = printerStatus !== 'available';
-  const estimate = queueId === 'bambu' ? estimatedBambuWait(jobs) : estimatedQueueWait(jobs, paused);
+  const estimate = queueId === 'bambu' ? estimatedBambuWait(jobs) : estimatedQueueWait(jobs, paused, {roughRolando:true});
   return <div className={`printer-dashboard quiet-queue simple-queue rolando-rest ${bubblesPaused ? 'bubbles-paused' : ''}`}>
     {children}
     {showName && <h2 className="printer-panel-name">{queueName(queueId)}<span>{queueId === 'bambu' ? '3D printer' : 'Sticker printer'}</span></h2>}
     <div className="rest-bubbles" aria-hidden="true"><span/><span/><span/><span/></div>
     <h1 className="visually-hidden">{queueName(queueId)} printer queue</h1>
     {queue.error && <div className="queue-error" role="alert"><AlertCircle size={20}/><div><strong>{queue.data?.updatedAt ? 'Showing the last update' : 'Queue unavailable'}</strong><p>{queue.error}</p></div></div>}
-    {connected ? paused ? <div className="queue-connection-pending printer-down-display" role="status"><h2>{queueId === 'rolando' ? ROLANDO_LABELS[printerStatus] : { down: 'Bambu is out of service', maintenance: 'Bambu is being worked on', workshop: 'Bambu is in a workshop', staff: 'Bambu is being used by staff' }[printerStatus]}</h2></div> : <div className="rolando-live">
+    {connected ? paused ? <div className="queue-connection-pending printer-down-display" role="status"><h2>{queueId === 'rolando' ? ROLANDO_LABELS[printerStatus] : { down: 'Bowser is out of service', maintenance: 'Bowser is being worked on', workshop: 'Bowser is in a workshop', staff: 'Bowser is being used by staff' }[printerStatus]}</h2></div> : <div className="rolando-live">
       <section className={`rolando-current ${view.current ? 'has-current-job' : ''}`} aria-label="Current job" aria-live="polite" aria-atomic="true">
         {view.current && <p className="rolando-eyebrow">{queueName(queueId)} is printing for</p>}
-        <h2>{view.current ? view.current.person : view.servingConflict ? 'Current job needs updating' : idleMessage}</h2>
+        <h2>{currentJobHeading(view, idleMessage)}</h2>
+        {view.servingConflict && !view.waiting.length && <p className="rolando-job">Multiple jobs are marked Serving. Check their statuses.</p>}
         {view.current?.job && <p className="rolando-job">{view.current.job}</p>}
       </section>
       <div className="simple-queue-facts"><section aria-label="People in the queue"><h2 className="visually-hidden">People waiting</h2><p className="queue-count-sentence"><strong>{view.waiting.length}</strong><span>{view.waiting.length === 1 ? 'person is waiting' : 'people are waiting'}</span></p></section><section aria-label="Estimated wait"><h2>Estimated wait</h2><strong className={`wait-in-words ${estimate.reason !== 'calculated' ? 'unavailable' : ''}`}>{estimate.text}</strong>{queueId==='bambu'&&estimate.availableAt&&estimate.text!=='No wait'&&<p className="bambu-availability">Earliest start: {formatLabTime(estimate.availableAt)} Pacific</p>}</section></div>
       {view.waiting.length > 0 && <section className="waiting-preview" aria-labelledby={waitingTitleId}>
         <h2 id={waitingTitleId}>Waiting in line</h2>
-        <ol role="list">{view.waiting.slice(0, 3).map((person, index) => <li key={person.personKey || person.id}>
-          <span className="waiting-position" aria-hidden="true">{index + 1}</span><span className="waiting-person">{person.person}{person.isClass && <small className="class-print-badge">Class print</small>}</span>
-        </li>)}</ol>
+        <ol role="list">{view.waiting.slice(0, 3).map((person, index) => {
+          const times = person.orders.map(job => printDurationHours(job.printHours));
+          const jobEstimate = queueId === 'bambu'
+            ? times.every(time => time !== null) ? `Estimated print time: ${formatRemaining(times.reduce((sum,time)=>sum+time,0)*3600000)}` : 'Add slicer estimate'
+            : `Estimated print time: ${estimatedQueueWait(person.orders, false, {roughRolando:true}).text}`;
+          return <li key={person.personKey || person.id}>
+            <span className="waiting-position" aria-hidden="true">{index + 1}</span><span className="waiting-person">{person.person}{person.isClass && <small className="class-print-badge">Class print</small>}<small className="class-print-badge">{jobEstimate}</small></span>
+          </li>;
+        })}</ol>
       </section>}
     </div> : <div className="queue-connection-pending"><h2>{queue.loading && !queue.error ? 'Loading the printer queue…' : 'The printer queue isn’t connected yet.'}</h2><p>Waiting for the {queueName(queueId)} Google Sheet.</p></div>}
     {connected && !paused && queue.error && <footer className="quiet-footer"><span>The displayed queue may be out of date.</span></footer>}

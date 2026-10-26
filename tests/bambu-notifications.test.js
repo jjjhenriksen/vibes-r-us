@@ -16,7 +16,8 @@ test('Bambu baselines old rows and detects independent turn and pickup transitio
   assert.deepEqual(queueNotices([serving],[pickup],'bambu'),[{job:pickup,phase:'pickup'}]);
   const turn=queueNoticeNotification({job:serving,phase:'turn'},'bambu');
   const ready=queueNoticeNotification({job:pickup,phase:'pickup'},'bambu');
-  assert.match(turn.title,/your turn on Bambu/);assert.match(ready.message,/Pick up Model on Bambu A/);
+  assert.match(turn.title,/your turn on Bowser/);assert.match(ready.message,/Pick up Model on Bambu A/);
+  assert.match(queueNoticeNotification({job:{...pickup,printer:''},phase:'pickup'},'bambu').message,/on Bowser/);
   assert.notEqual(turn.id,ready.id);assert.equal(turn.style,'bold');assert.equal(turn.sound,false);
   assert.match(queueNoticeNotification({job:{...serving,ready:true},phase:'turn'},'rolando').title,/your turn!/);
   const parsed=parsePrinterQueue([['Job ID','Name','Status'],['1','Test','Ready for pickup']],{pickupValue:'Ready for pickup'});

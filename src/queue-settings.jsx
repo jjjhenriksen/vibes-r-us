@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { loadQueueSettings, saveQueueSettings } from './state';
 import { queueName } from '../shared/queues.js';
 
-const columnFields = [['id','Job ID or timestamp column'],['person','Name column'],['status','Status column'],['job','Print / file column (optional)'],['printer','Printer name column (optional)'],['wait','Estimated time column'],['personKey','Person identifier column (optional)'],['priority','Class print column (optional)']];
+const columnFields = [['id','Job ID or timestamp column'],['person','Name column'],['status','Status column'],['job','Print / file column (optional)'],['quantity','Quantity column (optional)'],['printer','Printer name column (optional)'],['wait','Estimated time column'],['personKey','Person identifier column (optional)'],['priority','Class print column (optional)']];
 export function useQueueSettings(queueId) {
   const [data, setData] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState(''), [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -48,7 +48,7 @@ export function QueueSettings({ queueId, onSaved }) {
         <div className="field"><label htmlFor={`${queueId}-finished`}>Finished / excluded statuses (comma separated)</label><input id={`${queueId}-finished`} value={statusText.ignoredStatuses} onChange={event => statuses('ignoredStatuses',event.target.value)} disabled={busy}/></div>
         <div className="field"><label htmlFor={`${queueId}-access`}>Google read connection</label><select id={`${queueId}-access`} value={draft.publicRead ? 'shared' : 'private'} onChange={event => set('publicRead',event.target.value === 'shared')} disabled={busy}><option value="shared">Existing shared Sheet link</option><option value="private">Private Sheet connection configured by the site owner</option></select></div>
       </div></details>
-      <p className="sheet-link-help">The Sheet stays the source of truth. {queueId==='bambu' ? 'Wait estimates use start times, total print hours, and lab hours (Mon–Fri, 10:30 a.m.–7 p.m. Pacific). Prints continue overnight; new jobs wait until opening.' : 'Wait estimates use its per-print times.'} Pasting a link does not change Google permissions.</p>
+      <p className="sheet-link-help">The Sheet stays the source of truth. {queueId==='bambu' ? 'Enter the slicer’s total print time for each job and the start time for the current print. Wait estimates use lab hours (Mon–Fri, 10:30 a.m.–7 p.m. Pacific). Prints continue overnight; new jobs wait until opening.' : 'Entered print times take priority. Otherwise, the app estimates from print type and quantity or uses 10–20 minutes per job.'} Pasting a link does not change Google permissions.</p>
       {!draft.url && <p className="sheet-link-help">Waiting for the {queueName(queueId)} Sheet link.</p>}
       <button className="primary-button" disabled={busy}>{busy ? 'Saving…' : 'Save queue settings'}</button>
     </form>}

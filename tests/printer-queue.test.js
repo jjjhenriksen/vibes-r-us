@@ -1,12 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePrinterQueue, newlyReadyJobs, printReadyNotification, queueView, readableWait } from '../shared/printer-queue.js';
+import { parsePrinterQueue, newlyReadyJobs, printReadyNotification, queueView, currentJobHeading, readableWait } from '../shared/printer-queue.js';
 import { readPrinterQueue, printerQueueRoute } from '../worker/printer-queue.js';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 
 const table = [['Job ID','Name','File','Printer','Status'],['p1','Local test student','Test sticker sheet.pdf','Printer A','Printing'],['p2','Second test student','Test sticker labels.pdf','Printer B','Ready']];
+test('empty waiting queue uses idle text while preserving the current person and conflict warning state',()=>{
+ const idle='Ready to print', alone={current:{person:'Alex'},servingConflict:false,waiting:[]};
+ assert.equal(currentJobHeading(alone,idle),'Alex');
+ assert.equal(currentJobHeading({current:null,servingConflict:true,waiting:[]},idle),idle);
+ assert.equal(currentJobHeading({current:null,servingConflict:true,waiting:[{}]},idle),'Current job needs updating');
+ assert.equal(currentJobHeading({current:null,servingConflict:false,waiting:[]},idle),idle);
+});
 test('parse exact sheet mappings and preserve order and status',()=>{
  const jobs=parsePrinterQueue(table);assert.equal(jobs[0].id,'p1');assert.equal(jobs[0].ready,false);assert.equal(jobs[1].ready,true);
  assert.equal(parsePrinterQueue([['Ticket','Student','State'],['1','Test student','Complete']],{id:'Ticket',person:'Student',status:'State',readyValue:'Complete'})[0].ready,true);
@@ -114,6 +121,17 @@ test('shared Sheet reads use verified columns, stable response IDs and Serving c
  await assert.rejects(readPrinterQueue({...env,PRINTER_QUEUE_SHEET_ID:'denied_'+crypto.randomUUID()},async()=>new Response('<html>Sign in</html>',{headers:{'content-type':'text/html'}})),/no longer readable/);
 });
 
+test('manual Rolando entries without timestamps remain visible and retain IDs when statuses change',async()=>{
+ const {publicQueueRows}=await import('../worker/public-sheet.js');
+ const mapping={id:'Timestamp',person:'Name',status:'Status',allowBlankStatus:true,waitingValues:[''],ignoredStatuses:['Completed']};
+ const rows=[['Timestamp','Name','Status'],['','Test person',''],['','Test person',''],['','Other person','']];
+ const original=parsePrinterQueue(await publicQueueRows(rows,mapping),mapping);
+ assert.equal(original.length,3);assert.equal(new Set(original.map(job=>job.id)).size,3);
+ const completed=rows.map(row=>[...row]);completed[1][2]='Completed';
+ const after=parsePrinterQueue(await publicQueueRows(completed,mapping),mapping);
+ assert.equal(after[0].id,original[1].id);assert.equal(after[1].id,original[2].id);
+});
+
 test('the latest outage marker hides estimates and blocks call-up claims until a later serving or completed entry',async()=>{
  const {printerIsDown}=await import('../worker/public-sheet.js');
  const values=[['Timestamp','Status','Name'],['earlier','Serving','Test person'],['later','Printer Down','Another person']];
@@ -146,4 +164,20 @@ test('staff-entered duration units and ranges work; missing times or conflicting
  assert.equal(estimatedQueueWait([job('a','1 hour'),job('b','1 hr 30 min')]).maximum,150);
  for(const time of ['', 'later', '-5', '15–10 min']) assert.equal(estimatedQueueWait([job('a',time),job('b','20 min')]).reason,'missing-time');
  assert.equal(estimatedQueueWait([job('a','10 min',{serving:true,ready:true}),job('b','5 min',{serving:true,ready:true})]).reason,'multiple-serving');
+});
+
+test('Rolando rough estimates use type and quantity and never replace entered times',async()=>{
+ const {estimatedQueueWait}=await import('../shared/printer-queue.js');
+ const waiting=(id,time='',job='Sticker Printing',quantity='50')=>({id,person:id,personKey:id,waiting:true,serving:false,ready:false,pickup:false,estimatedWait:time,job,quantity});
+ const options={roughRolando:true};
+ assert.deepEqual(estimatedQueueWait([waiting('a'),waiting('b')],false,options),{minimum:30,maximum:30,reason:'calculated',text:'About 30 minutes',approximate:true});
+ assert.equal(estimatedQueueWait([waiting('a','10 min'),waiting('b')],false,options).text,'About 25 minutes');
+ assert.equal(estimatedQueueWait([waiting('a','10 min')],false,options).text,'10 minutes');
+ assert.equal(estimatedQueueWait([{...waiting('a'),waiting:false,serving:true}],false,options).text,'About 0–15 minutes');
+ assert.equal(estimatedQueueWait([waiting('a','','Poster Printing','1')],false,options).text,'About 10 minutes');
+ assert.equal(estimatedQueueWait([waiting('a','','Heat Transfer Printing','2')],false,options).text,'About 20 minutes');
+ for (const quantity of ['', '18x32', '800mm', '201']) assert.equal(estimatedQueueWait([waiting('a','','Sticker Printing',quantity)],false,options).text,'About 10–20 minutes');
+ assert.equal(estimatedQueueWait([waiting('a','','Unknown','1')],false,options).text,'About 10–20 minutes');
+ assert.equal(estimatedQueueWait([{...waiting('a','','Unknown','1'),waiting:false,serving:true}],false,options).text,'About 0–20 minutes');
+ assert.equal(estimatedQueueWait([],false,options).text,'No wait');
 });
