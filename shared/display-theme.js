@@ -1,18 +1,6 @@
-// Use the lab display's local calendar, matching notification scheduling.
-export function isChristmasSeason(date = new Date()) {
-  return date.getMonth() === 10 || (date.getMonth() === 11 && date.getDate() <= 25);
-}
+// Use the display’s local calendar, matching notification scheduling.
+export const MONTHLY_DISPLAY_THEMES = ['fresh-build', 'sticker-valentine', 'slice-of-luck', 'poppy-circuit', 'prism-lab', 'tide-pool', 'mission-control', 'rubber-duck', 'workbench', 'halloween', 'christmas', 'christmas'];
 
-export function isHalloweenSeason(date = new Date()) {
-  return date.getMonth() === 9;
-}
-
-export function seasonalDisplayTheme(date = new Date()) {
-  if (isHalloweenSeason(date)) return 'halloween';
-  if (isChristmasSeason(date)) return 'christmas';
-  return null;
-}
-
-export function effectiveDisplayTheme(preferredTheme, date = new Date()) {
-  return seasonalDisplayTheme(date) || (['christmas', 'halloween'].includes(preferredTheme) ? preferredTheme : 'standard');
+export function monthlyDisplayTheme(date = new Date()) {
+  return MONTHLY_DISPLAY_THEMES[date.getMonth()] ?? 'standard';
 }

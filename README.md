@@ -19,6 +19,7 @@ In a second terminal, run `npm run dev` and open <http://127.0.0.1:5174>. The lo
 
 - Open **Manage** to create and edit a reminder, countdown, or image alert. Choose **Save & schedule** or **Show now**. A scheduled alert uses the device’s local clock; the page must stay open and the device awake. It cannot appear over other apps.
 - Switch between both printer queues or a single printer. The queues start disconnected. To connect one, paste a Sheet link in **Manage**, expand **Match the Sheet**, and set its tab, range, headers, and status labels. See the [operator guide](docs/lab-handoff.md).
+- Display themes rotate automatically using the display’s local date. See the [theme calendar and local browser demos](docs/display-themes.md).
 - Use **Full screen** to fill the display. Press Escape or choose **Dismiss** to close an alert. The browser may require a click before sound or full screen works.
 
 ## Deploy
