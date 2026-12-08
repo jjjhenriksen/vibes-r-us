@@ -63,15 +63,18 @@ function jobs(id) {
   }));
 }
 const themeCheck = async (page, theme) => {
-  await page.locator('.notification-mode.theme-' + theme).waitFor();
+  const screen = page.locator('.notification-mode.theme-' + theme);
+  await screen.waitFor();
+  assert.equal(await screen.locator('.monthly-theme-banner,.monthly-theme-label,.monthly-scene-trim').count(),0);
+  const beforeQueue = await screen.locator('.queue-app-header').evaluate(el=>el.nextElementSibling?.classList.contains('both-printers-grid'));
+  assert.equal(beforeQueue, true, 'Every theme keeps the queues directly below the app header');
   if (theme === 'halloween' || theme === 'christmas') assert.ok(await page.locator('.' + theme + '-decorations').count());
   else if (theme !== 'standard') {
     const art = page.locator('.monthly-theme-art');
-    await art.evaluate(img => img.decode());
-    assert.ok((await page.locator('.monthly-theme-label').textContent()).trim());
-    assert.equal(await page.locator('.monthly-theme-label strong').count(), 0);
-    assert.equal(await page.locator('.monthly-scene-trim svg').count(),13);
-    const flourishes = page.locator('.monthly-scene-flourishes');
+    assert.equal(await art.count(), 2);
+    await art.first().evaluate(img => img.decode());
+    assert.equal(await page.locator('.monthly-queue-garland svg').count(),26);
+    const flourishes = page.locator('.printer-dashboard > .monthly-queue-decorations');
     assert.equal(await flourishes.count(), 2);
     assert.deepEqual(await flourishes.first().evaluate(el => {
       const style = getComputedStyle(el);
@@ -172,13 +175,13 @@ try {
       seen.add(theme);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),1440);
       if (theme === 'slice-of-luck') {
-        const art = page.locator('.monthly-theme-art');
+        const art = page.locator('.monthly-theme-art').first();
         const transform = () => art.evaluate(el => getComputedStyle(el).transform);
         const initial = await transform();
         await until(async () => await transform() !== initial, 'Artwork should visibly move');
         await button(page,'Pause background motion').click();
         assert.equal(await art.evaluate(el => getComputedStyle(el).animationPlayState),'paused');
-        assert.equal(await page.locator('.monthly-scene-sky-doodles svg').first().evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
+        assert.equal(await page.locator('.monthly-queue-garland svg').first().evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
         await delay(550);
         await button(page,'Resume background motion').click();
         assert.equal(await art.evaluate(el => getComputedStyle(el).animationPlayState),'running');
@@ -256,7 +259,7 @@ try {
     await page.clock.setFixedTime(new Date('2027-03-15T00:00:03Z'));
     const popup = page.locator('dialog[open]');
     await visible(popup.getByRole('heading',{name:'Demo: clean up your workbench'}));
-    assert.equal(await page.locator('.monthly-theme-art').evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
+    assert.equal(await page.locator('.monthly-theme-art').first().evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
     await delay(1900);
     await dismiss(page);
     await manage(page);
@@ -304,7 +307,7 @@ try {
     await navigate(page,'2027-08-15T18:00:00Z');
     await themeCheck(page,'rubber-duck');
     await queueLoaded(page);
-    assert.equal(await page.locator('.monthly-theme-art').evaluate(el=>getComputedStyle(el).animationName),'none');
+    assert.equal(await page.locator('.monthly-theme-art').first().evaluate(el=>getComputedStyle(el).animationName),'none');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
     await manage(page);
     await visible(page.locator('#idle-message'));

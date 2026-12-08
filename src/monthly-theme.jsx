@@ -11,16 +11,16 @@ import risoNight from './themes/riso-night.svg?inline';
 import './monthly-themes.css';
 
 const themes = {
-  'fresh-build': ['#23394e', '#e0effb', '#f4faff', '#21567a', '#9fe2f6', 'Build something new', 'plus'],
-  'sticker-valentine': ['#693350', '#f8dce6', '#fff5f8', '#8d365a', '#ffb0c6', 'Made with love (and adhesive)', 'heart'],
-  'slice-of-luck': ['#244734', '#e0edd2', '#f7faee', '#2f6739', '#ffc96f', 'A little luck. An irrational amount of pie.', 'clover'],
-  'poppy-circuit': ['#43523a', '#e7eed7', '#faf9ed', '#566438', '#ffbd69', 'California dreamin’ in copper traces', 'flower'],
-  'prism-lab': ['#29385b', '#e8e7f7', '#f8f7ff', '#4c4893', '#cdbbff', 'A little light goes a long way', 'prism'],
-  'tide-pool': ['#195352', '#d9efe9', '#f0fcf8', '#1e675d', '#a4ebd9', 'Mind the tiny crabs', 'wave'],
-  'mission-control': ['#322a42', '#eae2f2', '#faf6ff', '#604578', '#ffc985', 'All systems go(ish)', 'star'],
-  'rubber-duck': ['#263d54', '#deedf6', '#f3faff', '#285b7d', '#ffdf83', 'Have you tried explaining it to the duck?', 'bubble'],
-  'workbench': ['#513a2c', '#f0e2ce', '#fff8ed', '#765033', '#f3c77f', 'Prototype 01 · Measure twice, print once', 'peg'],
-  'riso-night': ['#512f54', '#f0e1ef', '#fff5fd', '#793f76', '#ffa8d5', 'Perfectly imperfect registration', 'dot'],
+  'fresh-build': ['#23394e', '#e0effb', '#f4faff', '#21567a', '#9fe2f6', 'plus'],
+  'sticker-valentine': ['#693350', '#f8dce6', '#fff5f8', '#8d365a', '#ffb0c6', 'heart'],
+  'slice-of-luck': ['#244734', '#e0edd2', '#f7faee', '#2f6739', '#ffc96f', 'clover'],
+  'poppy-circuit': ['#43523a', '#e7eed7', '#faf9ed', '#566438', '#ffbd69', 'flower'],
+  'prism-lab': ['#29385b', '#e8e7f7', '#f8f7ff', '#4c4893', '#cdbbff', 'prism'],
+  'tide-pool': ['#195352', '#d9efe9', '#f0fcf8', '#1e675d', '#a4ebd9', 'wave'],
+  'mission-control': ['#322a42', '#eae2f2', '#faf6ff', '#604578', '#ffc985', 'star'],
+  'rubber-duck': ['#263d54', '#deedf6', '#f3faff', '#285b7d', '#ffdf83', 'bubble'],
+  'workbench': ['#513a2c', '#f0e2ce', '#fff8ed', '#765033', '#f3c77f', 'peg'],
+  'riso-night': ['#512f54', '#f0e1ef', '#fff5fd', '#793f76', '#ffa8d5', 'dot'],
 };
 const artwork = { 'fresh-build':freshBuild, 'sticker-valentine':stickerValentine, 'slice-of-luck':sliceOfLuck, 'poppy-circuit':poppyCircuit, 'prism-lab':prismLab, 'tide-pool':tidePool, 'mission-control':missionControl, 'rubber-duck':rubberDuck, workbench, 'riso-night':risoNight };
 const motifs = {
@@ -51,25 +51,13 @@ function Doodles({ motif, count }) {
   </svg>);
 }
 
-export function MonthlyThemeScene({ theme }) {
+export function MonthlyQueueDecorations({ theme }) {
   const current = themes[theme];
   if (!current) return null;
-  const [, , , , , line, motif] = current;
-  return <div className="monthly-theme-banner">
-    <div className="monthly-scene-sky-doodles" aria-hidden="true"><Doodles motif={motif} count={9}/></div>
-    <p className="monthly-theme-label">{line}</p>
-    <img className="monthly-theme-art" src={artwork[theme]} alt="" draggable="false"/>
+  const motif = current[5];
+  return <div className="monthly-queue-decorations" aria-hidden="true">
+    <div className="monthly-queue-garland"><Doodles motif={motif} count={13}/></div>
+    <div className="monthly-queue-motifs"><Doodles motif={motif} count={3}/></div>
+    <div className="monthly-queue-vignette"><img className="monthly-theme-art" src={artwork[theme]} alt="" draggable="false"/></div>
   </div>;
-}
-
-export function MonthlyThemeFlourishes({ theme }) {
-  const current = themes[theme];
-  if (!current) return null;
-  return <div className="monthly-scene-flourishes" aria-hidden="true"><Doodles motif={current[6]} count={5}/></div>;
-}
-
-export function MonthlyThemeTrim({ theme }) {
-  const current = themes[theme];
-  if (!current) return null;
-  return <div className="monthly-scene-trim" aria-hidden="true"><Doodles motif={current[6]} count={13}/></div>;
 }

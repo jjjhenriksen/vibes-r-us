@@ -1,13 +1,13 @@
 # Display themes and browser demos
 
-The public display switches themes automatically using the display’s local calendar, just like the reminder scheduler. No theme picker, saved preference, or page reload is needed. The public display shows the artwork and a tagline, not the calendar theme name.
+The public display switches themes automatically using the display’s local calendar, just like the reminder scheduler. No theme picker, saved preference, or page reload is needed. The public display shows seasonal decorations, not the calendar theme name.
 
 - Jan–Apr: Fresh Build, Sticker Valentine, Slice of Luck, Poppy Circuit.
 - May–Aug: Prism Lab, Tide Pool, Mission Control, Rubber Duck Debugging.
 - Sep–Dec: Back to the Workbench, Halloween, Riso Night, Christmas.
 - Christmas uses December 1–25. December 26–31 uses Standard.
 
-The ten new themes bring illustrated characters, patterned backgrounds, coordinated queue surfaces, and decorative trim to the display. Job order, status logic, and full-screen reminder colors are independent of the theme. **Pause background motion** stops the decorative animation; the browser’s reduced-motion preference is also respected. The original Halloween artwork is unchanged. Snow runs during Christmas unless motion is paused or the browser requests reduced motion.
+The ten new themes follow the original holiday layout: garlands and small illustrations sit behind the queues, with a light palette for each month. There are no title banners, text taglines, or footer decorations. Job order, status logic, and full-screen reminder colors are independent of the theme. **Pause background motion** stops the decorative animation; the browser’s reduced-motion preference is also respected. The original Halloween artwork is unchanged. Snow runs during Christmas unless motion is paused or the browser requests reduced motion.
 
 ## Reproduce the local browser demo
 
