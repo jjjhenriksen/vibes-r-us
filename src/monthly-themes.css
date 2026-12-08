@@ -1,0 +1,18 @@
+/* Theme art is a separate strip so it never competes with queue text. */
+.monthly-theme-banner{position:relative;isolation:isolate;min-height:90px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:14px;overflow:hidden;padding:12px 32px;color:#fff;background-color:var(--theme-background);border-bottom:3px solid var(--theme-highlight)}
+.monthly-theme-banner::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 75% 0%,color-mix(in srgb,var(--theme-highlight) 18%,transparent),transparent 62%);pointer-events:none}
+.monthly-theme-label{min-width:0;z-index:1;display:flex;flex-direction:column;gap:3px}
+.monthly-theme-label span{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.monthly-theme-label strong{font-size:clamp(20px,3vw,32px);line-height:1.12;letter-spacing:-.035em}
+.monthly-theme-art{width:min(45%,422px);height:66px;object-fit:contain;object-position:right center;animation:monthly-art-drift var(--theme-tempo,7s) ease-in-out infinite alternate;pointer-events:none}
+@keyframes monthly-art-drift{from{transform:translate3d(0,0,0)}to{transform:translate3d(var(--theme-dx,-12px),var(--theme-dy,-3px),0) rotate(var(--theme-tilt,0deg))}}
+.monthly-theme-fresh-build,.monthly-theme-workbench{background-image:radial-gradient(circle,color-mix(in srgb,var(--theme-highlight) 27%,transparent) 1px,transparent 1.5px);background-size:17px 17px}
+.monthly-theme-workbench{--theme-dx:0px;--theme-dy:0px;--theme-tilt:-.45deg}
+.monthly-theme-sticker-valentine{--theme-tilt:-3deg;--theme-dx:-6px}
+.monthly-theme-slice-of-luck{--theme-tilt:2deg;--theme-dy:-5px}
+.monthly-theme-tide-pool{--theme-tempo:5.5s;--theme-dy:-6px;--theme-tilt:-1deg}
+.monthly-theme-rubber-duck{--theme-tempo:2.8s;--theme-dx:-5px;--theme-dy:-5px;--theme-tilt:-2deg}
+.monthly-theme-banner.monthly-theme-paused .monthly-theme-art{animation-play-state:paused}
+.notification-mode:has(.monthly-theme-banner) .next-reminder{background:var(--surface,#fff)}
+@media(max-width:700px){.monthly-theme-banner{min-height:70px;padding:6px 16px}.monthly-theme-art{height:53px}}
+@media(prefers-reduced-motion:reduce){.monthly-theme-art{animation:none}}

@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
-import { effectiveDisplayTheme, seasonalDisplayTheme } from '../shared/display-theme.js';
+import { DISPLAY_THEME_OPTIONS, MONTHLY_THEME, effectiveDisplayTheme, normalizeDisplayTheme } from '../shared/display-theme.js';
 
 const STORAGE_KEY = 'vibes-r-us:display-theme:v1';
-const DEFAULT_APPEARANCE = { theme: 'standard', snow: false };
+const DEFAULT_APPEARANCE = { theme: MONTHLY_THEME, snow: false };
 
 export function useDisplayTheme() {
   const [appearance, setAppearance] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      return { theme: ['christmas', 'halloween'].includes(saved?.theme) ? saved.theme : 'standard', snow: saved?.snow === true };
+      return { theme: normalizeDisplayTheme(saved?.theme), snow: saved?.snow === true };
     } catch { return DEFAULT_APPEARANCE; }
   });
   const [error, setError] = useState('');
@@ -24,20 +24,20 @@ export function useDisplayTheme() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); setError(''); }
     catch { setError('The theme is active, but this browser could not save it. It may reset after reloading.'); }
   }
-  const seasonal = seasonalDisplayTheme(now);
-  return { appearance: { ...appearance, theme: effectiveDisplayTheme(appearance.theme, now) }, preference: appearance, seasonal, update, error };
+  return { appearance: { ...appearance, theme: effectiveDisplayTheme(appearance.theme, now) }, preference: appearance, update, error };
 }
 
 export function DisplayThemeSettings({ settings }) {
-  const { appearance, preference, seasonal, update, error } = settings;
+  const { appearance, preference, update, error } = settings;
+  const activeLabel = DISPLAY_THEME_OPTIONS.find(([id]) => id === appearance.theme)?.[1];
   return <section className="printer-sheet-settings panel" aria-labelledby="display-theme-title">
     <div className="sheet-settings-heading"><h2 id="display-theme-title">Display appearance</h2></div>
     <label htmlFor="display-theme">Notification-mode theme</label>
-    <select id="display-theme" value={appearance.theme} disabled={seasonal} onChange={event => update({ ...preference, theme: event.target.value })} aria-describedby="display-theme-help">
-      <option value="standard">Standard</option><option value="halloween">Halloween</option><option value="christmas">Christmas</option>
+    <select id="display-theme" value={preference.theme} onChange={event => update({ ...preference, theme: event.target.value })} aria-describedby="display-theme-help">
+      {DISPLAY_THEME_OPTIONS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
     </select>
     {appearance.theme === 'christmas' && <label className="queue-checkbox seasonal-snow-control"><input type="checkbox" checked={appearance.snow} onChange={event => update({ ...preference, snow: event.target.checked })}/>Let it snow</label>}
-    <p id="display-theme-help" className="sheet-link-help">{seasonal ? `${seasonal === 'halloween' ? 'Halloween season is on: October 1–31' : 'Christmas season is on: November 1–December 25'}. The theme stays on during this period.` : 'Halloween turns on October 1–31 and Christmas November 1–December 25 every year. Outside those dates, choose any theme.'} Uses this display’s local date. Your off-season choice and snow preference are saved on this browser only. Pause motion stops snow; reduced-motion settings keep decorations still.</p>
+    <p id="display-theme-help" className="sheet-link-help">{preference.theme === MONTHLY_THEME && <>Active now: <strong>{activeLabel}</strong>. </>}Monthly rotation uses this display’s local date. Choose a specific theme to keep it year-round. Your selection and snow preference are saved in this browser only. Pause background motion stops motion; reduced-motion settings keep decorations still.</p>
     {error && <p className="sheet-link-error" role="alert">{error}</p>}
   </section>;
 }
