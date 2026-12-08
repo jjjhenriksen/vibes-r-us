@@ -4,10 +4,10 @@ The public display switches themes automatically using the display’s local cal
 
 - Jan–Apr: Fresh Build, Sticker Valentine, Slice of Luck, Poppy Circuit.
 - May–Aug: Prism Lab, Tide Pool, Mission Control, Rubber Duck Debugging.
-- Sep–Dec: Back to the Workbench, Halloween, Riso Night, Christmas.
-- Christmas uses December 1–25. December 26–31 uses Standard.
+- Sep: Back to the Workbench. Oct: Halloween.
+- Nov–Dec: Christmas runs November 1 through December 31. Fresh Build returns January 1.
 
-The ten new themes follow the original holiday layout: garlands and small illustrations sit behind the queues, with a light palette for each month. There are no title banners, text taglines, or footer decorations. The decorations span both printers as one scene, while the queues stay separate and readable. A single-printer view uses the same artwork. Job order, status logic, and full-screen reminder colors are independent of the theme. **Pause background motion** stops the decorative animation; the browser’s reduced-motion preference is also respected. Halloween keeps its bunting, bats, and moon, with an illustrated pumpkin in the margin. Christmas keeps its lights and snow, with an illustrated ornament cluster in the same spot. Snow runs during Christmas unless motion is paused or the browser requests reduced motion.
+The nine new themes follow the original holiday layout: garlands and small illustrations sit behind the queues, with a light palette for each month. There are no title banners, text taglines, or footer decorations. The decorations span both printers as one scene, while the queues stay separate and readable. A single-printer view uses the same artwork. Job order, status logic, and full-screen reminder colors are independent of the theme. **Pause background motion** stops the decorative animation; the browser’s reduced-motion preference is also respected. Halloween keeps its bunting, bats, and moon, with an illustrated pumpkin in the margin. Christmas keeps its lights and snow, with an illustrated ornament cluster in the same spot. Snow runs during Christmas unless motion is paused or the browser requests reduced motion.
 
 ## Reproduce the local browser demo
 

@@ -53,7 +53,6 @@
 .theme-workbench {
   --scene-y: 0px; --scene-start: -.7deg; --scene-end: 1.2deg;
 }
-.theme-riso-night { --scene-x: 9px; --scene-y: 0px; --scene-end: 3deg; }
 
 .monthly-scene-paused :is(.monthly-theme-art,.monthly-queue-garland svg) { animation-play-state: paused; }
 @media(max-width:700px) {

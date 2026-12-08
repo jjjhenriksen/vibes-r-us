@@ -202,7 +202,7 @@ try {
       if (videoDir && (['rubber-duck', 'halloween', 'christmas'].includes(theme))) {
         await page.screenshot({path:join(videoDir, theme + '-display.png')});
       }
-      seen.add(theme);
+      seen.add(index);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),1440);
       if (theme === 'slice-of-luck') {
         const art = page.locator('.monthly-theme-art').first();
@@ -216,7 +216,7 @@ try {
         await button(page,'Resume background motion').click();
         assert.equal(await art.evaluate(el => getComputedStyle(el).animationPlayState),'running');
       }
-      if (theme === 'christmas') {
+      if (index === 11) {
         const snow = page.locator('.christmas-snow .christmas-snowflake').first();
         await visible(snow);
         assert.equal(await snow.evaluate(el => getComputedStyle(el).animationName),'christmas-snowfall');
@@ -227,12 +227,22 @@ try {
         await button(page,'Resume background motion').click();
       }
       await delay(2200);
+      if (theme === 'halloween') {
+        await page.clock.setFixedTime(new Date('2027-11-01T06:59:59Z'));
+        await themeCheck(page,'halloween');
+        await page.clock.setFixedTime(new Date('2027-11-01T07:00:00Z'));
+        await themeCheck(page,'christmas');
+      }
     }
-    // Cross midnight in the same page to test the automatic refresh.
+    // Advance the running display without reloading.
     await page.clock.setFixedTime(new Date('2027-12-26T08:00:00Z'));
-    await themeCheck(page,'standard');
+    await themeCheck(page,'christmas');
+    await page.clock.setFixedTime(new Date('2028-01-01T07:59:59Z'));
+    await themeCheck(page,'christmas');
+    await page.clock.setFixedTime(new Date('2028-01-01T08:00:00Z'));
+    await themeCheck(page,'fresh-build');
     await delay(950);
-    console.log('Calendar tour: all 12 themes, animated art, pause/resume, Christmas snow, and the Dec 26 reset.');
+    console.log('Calendar tour: all 12 months, local midnight transitions, animated art, pause/resume, and Christmas snow.');
   });
 
   await run('02-staff-and-display-workflows', {}, async page => {

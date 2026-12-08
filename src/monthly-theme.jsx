@@ -7,7 +7,6 @@ import tidePool from './themes/tide-pool.svg?inline';
 import missionControl from './themes/mission-control.svg?inline';
 import rubberDuck from './themes/rubber-duck.svg?inline';
 import workbench from './themes/workbench.svg?inline';
-import risoNight from './themes/riso-night.svg?inline';
 import './monthly-themes.css';
 
 const themes = {
@@ -20,9 +19,8 @@ const themes = {
   'mission-control': ['#322a42', '#eae2f2', '#faf6ff', '#604578', '#ffc985', 'star'],
   'rubber-duck': ['#263d54', '#deedf6', '#f3faff', '#285b7d', '#ffdf83', 'bubble'],
   'workbench': ['#513a2c', '#f0e2ce', '#fff8ed', '#765033', '#f3c77f', 'peg'],
-  'riso-night': ['#512f54', '#f0e1ef', '#fff5fd', '#793f76', '#ffa8d5', 'dot'],
 };
-const artwork = { 'fresh-build':freshBuild, 'sticker-valentine':stickerValentine, 'slice-of-luck':sliceOfLuck, 'poppy-circuit':poppyCircuit, 'prism-lab':prismLab, 'tide-pool':tidePool, 'mission-control':missionControl, 'rubber-duck':rubberDuck, workbench, 'riso-night':risoNight };
+const artwork = { 'fresh-build':freshBuild, 'sticker-valentine':stickerValentine, 'slice-of-luck':sliceOfLuck, 'poppy-circuit':poppyCircuit, 'prism-lab':prismLab, 'tide-pool':tidePool, 'mission-control':missionControl, 'rubber-duck':rubberDuck, workbench };
 const motifs = {
   plus: 'M5 12h14m-7-7v14M2 2h3m-3 0v3',
   heart: 'M12 20S2 14 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 6-10 12-10 12Z',
@@ -33,7 +31,6 @@ const motifs = {
   star: 'm12 1 3 8 8 3-8 3-3 8-3-8-8-3 8-3z',
   bubble: 'M14 13a6 6 0 1 0 0 .1M23 5a3 3 0 1 0 0 .1M20 20a2 2 0 1 0 0 .1',
   peg: 'M7 7h.1M17 7h.1M7 17h.1M17 17h.1',
-  dot: 'M5 6h.1M18 7h.1M9 18h.1M21 20h.1',
 };
 
 export function monthlySceneProps(theme, paused) {
@@ -46,7 +43,7 @@ export function monthlySceneProps(theme, paused) {
 }
 
 function Doodles({ motif, count }) {
-  return Array.from({length:count}, (_,i) => <svg key={i} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={motif === 'peg' || motif === 'dot' ? 3 : 1.5} strokeLinecap="round" strokeLinejoin="round">
+  return Array.from({length:count}, (_,i) => <svg key={i} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={motif === 'peg' ? 3 : 1.5} strokeLinecap="round" strokeLinejoin="round">
     <path d={motifs[motif]}/>
   </svg>);
 }
