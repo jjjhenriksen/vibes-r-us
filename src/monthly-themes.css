@@ -32,8 +32,10 @@
 .monthly-queue-motifs svg:nth-child(1) { top: 65px; right: -14px; transform: rotate(15deg); }
 .monthly-queue-motifs svg:nth-child(2) { left: -16px; top: 39%; transform: rotate(-19deg); }
 .monthly-queue-motifs svg:nth-child(3) { right: 3%; bottom: 3%; transform: rotate(13deg); }
-.monthly-queue-vignette {
+.queue-theme-vignette {
   position: absolute; left: 3.5%; bottom: 12px; width: clamp(114px,17vw,244px);
+}
+.monthly-scene .queue-theme-vignette {
   background: radial-gradient(ellipse at center, color-mix(in srgb, var(--scene-sky) 93%, var(--scene-ground)) 25%, transparent 70%);
 }
 .monthly-theme-art {
@@ -60,6 +62,6 @@
 .monthly-scene-paused :is(.monthly-theme-art,.monthly-queue-garland svg) { animation-play-state: paused; }
 @media(max-width:700px) {
   .monthly-queue-garland svg:nth-child(even) { display: none; }
-  .monthly-queue-vignette { left: 0; bottom: 1px; width: 106px; opacity: .55; }
+  .queue-theme-vignette { left: 0; bottom: 1px; width: 106px; opacity: .55; }
 }
 @media(prefers-reduced-motion:reduce) { .monthly-theme-art, .monthly-queue-garland svg { animation: none; } }

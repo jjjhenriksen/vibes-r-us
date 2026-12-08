@@ -58,6 +58,6 @@ export function MonthlyQueueDecorations({ theme }) {
   return <div className="monthly-queue-decorations" aria-hidden="true">
     <div className="monthly-queue-garland"><Doodles motif={motif} count={13}/></div>
     <div className="monthly-queue-motifs"><Doodles motif={motif} count={3}/></div>
-    <div className="monthly-queue-vignette"><img className="monthly-theme-art" src={artwork[theme]} alt="" draggable="false"/></div>
+    <div className="queue-theme-vignette"><img className="monthly-theme-art" src={artwork[theme]} alt="" draggable="false"/></div>
   </div>;
 }

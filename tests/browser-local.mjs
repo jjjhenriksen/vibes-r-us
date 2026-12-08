@@ -68,7 +68,22 @@ const themeCheck = async (page, theme) => {
   assert.equal(await screen.locator('.monthly-theme-banner,.monthly-theme-label,.monthly-scene-trim').count(),0);
   const beforeQueue = await screen.locator('.queue-app-header').evaluate(el=>el.nextElementSibling?.classList.contains('both-printers-grid'));
   assert.equal(beforeQueue, true, 'Every theme keeps the queues directly below the app header');
-  if (theme === 'halloween' || theme === 'christmas') assert.ok(await page.locator('.' + theme + '-decorations').count());
+  if (theme === 'halloween' || theme === 'christmas') {
+    const layer = screen.locator('.printer-dashboard > .' + theme + '-decorations');
+    const focalArt = layer.locator('img.holiday-vignette');
+    assert.equal(await layer.count(), 2);
+    assert.equal(await focalArt.count(), 2);
+    for (const art of await focalArt.all()) {
+      await art.evaluate(img => img.decode());
+      assert.deepEqual(await art.evaluate(el => {
+        const style = getComputedStyle(el);
+        const layerStyle = getComputedStyle(el.parentElement);
+        return [style.position, layerStyle.zIndex, layerStyle.pointerEvents, style.animationName];
+      }), ['absolute', '0', 'none', 'none']);
+      assert.ok((await art.boundingBox())?.width > 100);
+    }
+    assert.ok(await layer.locator(theme === 'halloween' ? '.halloween-garland' : '.christmas-lights').count());
+  }
   else if (theme !== 'standard') {
     const art = page.locator('.monthly-theme-art');
     assert.equal(await art.count(), 2);
@@ -172,6 +187,9 @@ try {
       await navigate(page, '2027-' + String(index + 1).padStart(2,'0') + '-15T18:00:00Z');
       await queueLoaded(page);
       await themeCheck(page,theme);
+      if (videoDir && (theme === 'halloween' || theme === 'christmas')) {
+        await page.screenshot({path:join(videoDir, theme + '-display.png')});
+      }
       seen.add(theme);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),1440);
       if (theme === 'slice-of-luck') {

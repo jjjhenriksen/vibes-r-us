@@ -28,8 +28,6 @@
 .christmas-ornaments i { position: absolute; width: clamp(40px, 6vw, 88px); aspect-ratio: 1; border-radius: 50%; background: var(--ribbon); opacity: .12; top: 26%; left: 3%; }
 .christmas-ornaments i::before { content: ''; position: absolute; width: 1px; height: 40vh; bottom: 100%; left: 50%; background: var(--evergreen); }
 .christmas-ornaments i:nth-child(2) { top: 38%; left: auto; right: 4%; width: clamp(32px, 4vw, 64px); background: var(--evergreen); }
-.christmas-ornaments i:nth-child(3) { top: 75%; left: 8%; width: 32px; background: var(--gold); }
-.christmas-ornaments i:nth-child(4) { top: 80%; left: auto; right: 9%; width: 48px; background: var(--gold); }
 .christmas-snow-pattern, .christmas-snow { position: absolute; inset: 0; }
 .christmas-snowflake { position: absolute; left: var(--left); width: var(--size); height: var(--size); color: var(--evergreen); }
 .christmas-snow-pattern .christmas-snowflake { top: var(--top); opacity: .16; transform: rotate(var(--turn)); }

@@ -25,8 +25,4 @@
 .halloween-bat { position: absolute; width: 64px; fill: var(--autumn-ink); opacity: .12; }
 .bat-one { top: 24%; left: 4%; transform: rotate(-15deg); }
 .bat-two { top: 42%; right: 3%; transform: rotate(18deg); width: 44px; }
-.halloween-pumpkin { position: absolute; bottom: 5%; left: 4%; width: 72px; height: 56px; border-radius: 44%; background: var(--pumpkin); opacity: .15; }
-.halloween-pumpkin::before { content: ''; position: absolute; width: 10px; height: 14px; top: -10px; left: 32px; background: var(--autumn-ink); border-radius: 4px; transform: rotate(12deg); }
-.halloween-pumpkin i,.halloween-pumpkin span { position: absolute; inset: 0 14px; border-left: 2px solid var(--autumn-ink); border-right: 2px solid var(--autumn-ink); border-radius: 50%; }
-.halloween-pumpkin span { inset: 0 28px; }
-@media(max-width:700px) { .halloween-bat,.halloween-pumpkin { opacity: .08; } }
+@media(max-width:700px) { .halloween-bat { opacity: .08; } }

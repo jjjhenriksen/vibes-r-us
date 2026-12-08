@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
 import { monthlyDisplayTheme } from '../shared/display-theme.js';
+import pumpkinVignette from './themes/halloween.svg';
+import ornamentVignette from './themes/christmas.svg';
+
+function HolidayVignette({ src }) {
+  return <img className="queue-theme-vignette holiday-vignette" src={src} alt="" draggable="false"/>;
+}
 
 export function useDisplayTheme() {
   const [theme, setTheme] = useState(monthlyDisplayTheme);
@@ -21,7 +27,8 @@ function Snowflake({ style }) {
 export function ChristmasDecorations({ paused }) {
   return <div className={`christmas-decorations ${paused ? 'seasonal-paused' : ''}`} aria-hidden="true">
     <div className="christmas-lights">{Array.from({ length: 18 }, (_, index) => <i key={index}/>)}</div>
-    <div className="christmas-ornaments"><i/><i/><i/><i/></div>
+    <div className="christmas-ornaments"><i/><i/></div>
+    <HolidayVignette src={ornamentVignette}/>
     <div className="christmas-snow-pattern">{Array.from({ length: 18 }, (_, index) => <Snowflake key={index} style={{ '--left': `${(index * 43 + 4) % 96}%`, '--top': `${(index * 29 + 9) % 90}%`, '--size': `${28 + index % 4 * 12}px`, '--turn': `${index * 17}deg` }}/>)}</div>
     <div className="christmas-snow">{Array.from({ length: 24 }, (_, index) => <Snowflake key={index} style={{ '--left': `${(index * 43 + 7) % 100}%`, '--size': `${12 + index % 4 * 4}px`, '--delay': `${-index * 1.7}s`, '--duration': `${14 + index % 9}s` }}/>)}</div>
   </div>;
@@ -33,6 +40,6 @@ export function HalloweenDecorations() {
     <div className="halloween-moon"/>
     <svg className="halloween-bat bat-one" viewBox="0 0 100 40"><path d="M50 16 43 5 41 18C28 5 9 4 0 0L10 30Q24 18 38 34L50 40 62 34Q76 18 90 30L100 0C91 4 72 5 59 18L57 5Z"/></svg>
     <svg className="halloween-bat bat-two" viewBox="0 0 100 40"><path d="M50 16 43 5 41 18C28 5 9 4 0 0L10 30Q24 18 38 34L50 40 62 34Q76 18 90 30L100 0C91 4 72 5 59 18L57 5Z"/></svg>
-    <div className="halloween-pumpkin"><i/><span/></div>
+    <HolidayVignette src={pumpkinVignette}/>
   </div>;
 }
