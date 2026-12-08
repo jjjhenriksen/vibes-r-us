@@ -7,7 +7,7 @@ In **Manage → Display appearance**, choose **Monthly rotation** (the default f
 - Sep–Dec: Back to the Workbench, Halloween, Riso Night, Christmas.
 - Christmas uses December 1–25. December 26–31 uses Standard.
 
-The queue layout and reminder alert colors are independent of the theme. **Pause background motion** stops the decorative animation; the browser’s reduced-motion preference is also respected. The original Halloween artwork and Christmas snow still work.
+The ten new themes bring illustrated characters, patterned backgrounds, coordinated queue surfaces, and decorative trim to the display. Job order, status logic, and full-screen reminder colors are independent of the theme. **Pause background motion** stops the decorative animation; the browser’s reduced-motion preference is also respected. The original Halloween artwork and Christmas snow still work.
 
 ## Reproduce the local browser demo
 

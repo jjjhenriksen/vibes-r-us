@@ -69,6 +69,17 @@ const themeCheck = async (page, theme) => {
     const art = page.locator('.monthly-theme-art');
     await art.evaluate(img => img.decode());
     assert.equal(await page.locator('.monthly-theme-label strong').textContent(), new Map(DISPLAY_THEME_OPTIONS).get(theme));
+    assert.equal(await page.locator('.monthly-scene-trim svg').count(),13);
+    const flourishes = page.locator('.monthly-scene-flourishes');
+    assert.equal(await flourishes.count(), 2);
+    assert.deepEqual(await flourishes.first().evaluate(el => {
+      const style = getComputedStyle(el);
+      return [style.position, style.zIndex, style.pointerEvents];
+    }), ['absolute','0','none']);
+    assert.equal(await page.locator('.monthly-scene').evaluate(el=>getComputedStyle(el).backgroundColor) === 'rgb(255, 255, 255)', false);
+    const card = page.locator('.rolando-current').first();
+    assert.match(await card.evaluate(el=>getComputedStyle(el).backgroundColor), /^rgb\(/);
+    assert.notEqual(await card.evaluate(el=>getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
   }
 };
 const visible = async (loc) => loc.waitFor({state:'visible'});
@@ -165,6 +176,7 @@ try {
         await until(async () => await transform() !== initial, 'Artwork should visibly move');
         await button(page,'Pause background motion').click();
         assert.equal(await art.evaluate(el => getComputedStyle(el).animationPlayState),'paused');
+        assert.equal(await page.locator('.monthly-scene-sky-doodles svg').first().evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
         await delay(550);
         await button(page,'Resume background motion').click();
         assert.equal(await art.evaluate(el => getComputedStyle(el).animationPlayState),'running');
