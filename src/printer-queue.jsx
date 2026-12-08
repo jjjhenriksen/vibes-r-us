@@ -6,7 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { RefreshCw, AlertCircle, ExternalLink } from 'lucide-react';
 import { loadPrinterQueue, claimReadyPrint, updatePrintStatus, loadPrinterSheet, savePrinterSheet } from './state';
 import { queueNoticeBatch, queueNoticeNotification, queueView, currentJobHeading, estimatedQueueWait } from '../shared/printer-queue.js';
-import { ROLANDO_LABELS } from '../shared/rolando-status.js';
+import { printerStatusLabel } from '../shared/rolando-status.js';
 
 export function usePrinterQueue(enabled, onReady, queueId = 'rolando') {
   const [state, setState] = useState({ loading: false, data: null, error: '' });
@@ -78,18 +78,18 @@ export function PrinterQueue({ queue, bubblesPaused = false, idleMessage = DEFAU
   const estimate = queueId === 'bambu' ? estimatedBambuWait(jobs) : estimatedQueueWait(jobs, paused, {roughRolando:true});
   return <div className={`printer-dashboard quiet-queue simple-queue rolando-rest ${bubblesPaused ? 'bubbles-paused' : ''}`}>
     {children}
-    {showName && <h2 className="printer-panel-name">{queueName(queueId)}<span>{queueId === 'bambu' ? '3D printer' : 'Sticker printer'}</span></h2>}
+    {showName && <h2 className="printer-panel-name">{queueName(queueId)}{queueName(queueId) !== (queueId === 'bambu' ? '3D printer' : 'Sticker printer') && <span>{queueId === 'bambu' ? '3D printer' : 'Sticker printer'}</span>}</h2>}
     <div className="rest-bubbles" aria-hidden="true"><span/><span/><span/><span/></div>
     <h1 className="visually-hidden">{queueName(queueId)} printer queue</h1>
     {queue.error && <div className="queue-error" role="alert"><AlertCircle size={20}/><div><strong>{queue.data?.updatedAt ? 'Showing the last update' : 'Queue unavailable'}</strong><p>{queue.error}</p></div></div>}
-    {connected ? paused ? <div className="queue-connection-pending printer-down-display" role="status"><h2>{queueId === 'rolando' ? ROLANDO_LABELS[printerStatus] : { down: 'Bowser is out of service', maintenance: 'Bowser is being worked on', workshop: 'Bowser is in a workshop', staff: 'Bowser is being used by staff' }[printerStatus]}</h2></div> : <div className="rolando-live">
+    {connected ? paused ? <div className="queue-connection-pending printer-down-display" role="status"><h2>{printerStatusLabel(printerStatus, queueName(queueId))}</h2></div> : <div className="rolando-live">
       <section className={`rolando-current ${view.current ? 'has-current-job' : ''}`} aria-label="Current job" aria-live="polite" aria-atomic="true">
         {view.current && <p className="rolando-eyebrow">{queueName(queueId)} is printing for</p>}
         <h2>{currentJobHeading(view, idleMessage)}</h2>
         {view.servingConflict && !view.waiting.length && <p className="rolando-job">Multiple jobs are marked Serving. Check their statuses.</p>}
         {view.current?.job && <p className="rolando-job">{view.current.job}</p>}
       </section>
-      <div className="simple-queue-facts"><section aria-label="People in the queue"><h2 className="visually-hidden">People waiting</h2><p className="queue-count-sentence"><strong>{view.waiting.length}</strong><span>{view.waiting.length === 1 ? 'person is waiting' : 'people are waiting'}</span></p></section><section aria-label="Estimated wait"><h2>Estimated wait</h2><strong className={`wait-in-words ${estimate.reason !== 'calculated' ? 'unavailable' : ''}`}>{estimate.text}</strong>{queueId==='bambu'&&estimate.availableAt&&estimate.text!=='No wait'&&<p className="bambu-availability">Earliest start: {formatLabTime(estimate.availableAt)} Pacific</p>}</section></div>
+      <div className="simple-queue-facts"><section aria-label="People in the queue"><h2 className="visually-hidden">People waiting</h2><p className="queue-count-sentence"><strong>{view.waiting.length}</strong><span>{view.waiting.length === 1 ? 'person is waiting' : 'people are waiting'}</span></p></section><section aria-label="Estimated wait"><h2>Estimated wait</h2><strong className={`wait-in-words ${estimate.reason !== 'calculated' ? 'unavailable' : ''}`}>{estimate.text}</strong>{queueId==='bambu'&&estimate.availableAt&&estimate.text!=='No wait'&&<p className="bambu-availability">Earliest start: {formatLabTime(estimate.availableAt)}</p>}</section></div>
       {view.waiting.length > 0 && <section className="waiting-preview" aria-labelledby={waitingTitleId}>
         <h2 id={waitingTitleId}>Waiting in line</h2>
         <ol role="list">{view.waiting.slice(0, 3).map((person, index) => {
@@ -124,10 +124,10 @@ export function PrinterSheetSettings({ queue }) {
   }
   return <section className="printer-sheet-settings panel" aria-labelledby="sheet-settings-title">
     <div className="sheet-settings-heading"><h2 id="sheet-settings-title">Printer queue Sheet</h2>{saved && <a href={saved} target="_blank" rel="noopener noreferrer">Open Sheet<ExternalLink size={16}/><span className="visually-hidden"> (opens in a new tab)</span></a>}</div>
-    <form onSubmit={save}><label htmlFor="printer-sheet-link">Google Sheet link</label><div className="sheet-link-controls"><input id="printer-sheet-link" type="url" placeholder="Paste the DCI Lab’s Google Sheet link" value={link} onChange={event => { setLink(event.target.value); setMessage(''); }} required maxLength={2000} disabled={loading || saving}/><button className="primary-button" disabled={loading || saving || !link.trim() || link===saved}>{saving ? 'Saving…' : 'Save link'}</button></div></form>
+    <form onSubmit={save}><label htmlFor="printer-sheet-link">Google Sheet link</label><div className="sheet-link-controls"><input id="printer-sheet-link" type="url" placeholder="Paste your Google Sheet link" value={link} onChange={event => { setLink(event.target.value); setMessage(''); }} required maxLength={2000} disabled={loading || saving}/><button className="primary-button" disabled={loading || saving || !link.trim() || link===saved}>{saving ? 'Saving…' : 'Save link'}</button></div></form>
     <p className="sheet-link-help">{loading ? 'Loading the saved link…' : queue.data?.configured ? 'The site monitors this Sheet for queue updates.' : 'Save the link here. Live queue updates need the lab’s Sheet connection to be set up.'}</p>
     <p className="sheet-link-help">Wait for someone joining now = total Est. Time for waiting prints + the Serving print’s listed time. Enter minutes per print in the Sheet; update the Serving time as the print progresses.</p>
-    <details className="rolando-sheet-help"><summary>Rolando’s status</summary><p>In the Sheet’s Status column, use <strong>Printer Down</strong>, <strong>Being worked on</strong>, <strong>Workshop</strong>, or <strong>Being used by staff</strong>. These pause the queue display and call-up alerts. A later <strong>Available</strong>, <strong>Serving</strong>, or <strong>Completed</strong> row returns Rolando to service. Waiting rows don’t change his status.</p></details>
+    <details className="rolando-sheet-help"><summary>Printer status</summary><p>In the Sheet’s Status column, use <strong>Printer Down</strong>, <strong>Being worked on</strong>, <strong>Workshop</strong>, or <strong>Being used by staff</strong>. These pause the queue display and call-up alerts. A later <strong>Available</strong>, <strong>Serving</strong>, or <strong>Completed</strong> row returns the printer to service. Waiting rows don’t change its status.</p></details>
     {queue.data?.configured && !queue.data?.printerDown && estimatedQueueWait(queue.data.jobs).reason === 'multiple-serving' && <p className="sheet-link-error">More than one person is marked Serving. Mark only the current person Serving so the wait can be estimated.</p>}
     {message && <p className="sheet-link-result" role="status">{message}</p>}
     {error && <div className="sheet-link-error" role="alert"><p>{error}</p>{!saved && !link && <button className="outline-button" disabled={loading} onClick={() => setRetry(value => value + 1)}>Try again</button>}</div>}

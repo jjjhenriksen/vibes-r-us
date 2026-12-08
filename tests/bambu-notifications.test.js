@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import { queueNotices, queueNoticeBatch, queueNoticeNotification, parsePrinterQueue } from '../shared/printer-queue.js';
-import { printerQueueRoute, readPrinterQueue } from '../worker/printer-queue.js';
-import { parsePrintStart } from '../shared/bambu-wait.js';
-import { DEFAULT_QUEUE_COLUMNS } from '../shared/queues.js';
+globalThis.__VIBES_BRAND__ = { schedule: { timeZone: 'America/Los_Angeles', hours: { weekdays: [1,2,3,4,5], opens: 630, closes: 1140 } } };
+const { queueNotices, queueNoticeBatch, queueNoticeNotification, parsePrinterQueue } = await import('../shared/printer-queue.js');
+const { printerQueueRoute, readPrinterQueue } = await import('../worker/printer-queue.js');
+const { parsePrintStart } = await import('../shared/bambu-wait.js');
+const { DEFAULT_QUEUE_COLUMNS } = await import('../shared/queues.js');
 
 test('Bambu baselines old rows and detects independent turn and pickup transitions', () => {
   const waiting = {id:'job-1',person:'Test student',job:'Model',printer:'Bambu A',serving:false,pickup:false};
@@ -16,8 +17,8 @@ test('Bambu baselines old rows and detects independent turn and pickup transitio
   assert.deepEqual(queueNotices([serving],[pickup],'bambu'),[{job:pickup,phase:'pickup'}]);
   const turn=queueNoticeNotification({job:serving,phase:'turn'},'bambu');
   const ready=queueNoticeNotification({job:pickup,phase:'pickup'},'bambu');
-  assert.match(turn.title,/your turn on Bowser/);assert.match(ready.message,/Pick up Model on Bambu A/);
-  assert.match(queueNoticeNotification({job:{...pickup,printer:''},phase:'pickup'},'bambu').message,/on Bowser/);
+  assert.match(turn.title,/your turn on 3D printer/);assert.match(ready.message,/Pick up Model at Bambu A/);
+  assert.match(queueNoticeNotification({job:{...pickup,printer:''},phase:'pickup'},'bambu').message,/at 3D printer/);
   assert.notEqual(turn.id,ready.id);assert.equal(turn.style,'bold');assert.equal(turn.sound,false);
   assert.match(queueNoticeNotification({job:{...serving,ready:true},phase:'turn'},'rolando').title,/your turn!/);
   const parsed=parsePrinterQueue([['Job ID','Name','Status'],['1','Test','Ready for pickup']],{pickupValue:'Ready for pickup'});

@@ -1,6 +1,7 @@
 import { useRef, useState, useEffect } from 'react';
 import { Bell, Clock3, Eye, Save, Check, Upload, X, Trash2, Pencil, Copy } from 'lucide-react';
 import { COLORS, uploadImage, formatTime } from './state';
+import { BRAND } from '../shared/branding.js';
 import { WEEKDAYS, isCalendarDate, formatCalendarDate, scheduleLabel } from '../shared/schedule.js';
 export function Switch({ checked, onChange, label }) {
   return <button type="button" role="switch" aria-checked={checked} aria-label={label} className={`switch ${checked ? 'checked' : ''}`} onClick={() => onChange(!checked)}><span/></button>;
@@ -33,7 +34,7 @@ export function Editor({ draft, onChange, onSave, onShow, onError, busy, error, 
   const set = (key, value) => onChange({ ...draft, [key]: value });
   return <form className="editor panel" onSubmit={event => { event.preventDefault(); onSave(); }}>
     <div className="section-heading"><h2>{editing ? 'Edit notification' : 'New notification'}</h2>{dirty && <span className="unsaved">Unsaved</span>}</div>
-    <div className="field"><label htmlFor="notification-kind">Notification type</label><select id="notification-kind" value={draft.kind || 'reminder'} onChange={event => onChange({ ...draft, kind: event.target.value, title: event.target.value === 'countdown' && !draft.title.trim() ? 'The DCI Lab is closing in:' : draft.title, countdownMinutes: draft.countdownMinutes ?? 15, duration: event.target.value === 'countdown' ? 0 : draft.duration })}><option value="reminder">Reminder</option><option value="countdown">Countdown</option></select></div>
+    <div className="field"><label htmlFor="notification-kind">Notification type</label><select id="notification-kind" value={draft.kind || 'reminder'} onChange={event => onChange({ ...draft, kind: event.target.value, title: event.target.value === 'countdown' && !draft.title.trim() ? (BRAND.venueName ? BRAND.venueName + ' is closing in:' : 'Closing in:') : draft.title, countdownMinutes: draft.countdownMinutes ?? 15, duration: event.target.value === 'countdown' ? 0 : draft.duration })}><option value="reminder">Reminder</option><option value="countdown">Countdown</option></select></div>
     <div className="field"><label htmlFor="title">Title</label><input id="title" value={draft.title} maxLength={80} onChange={event => set('title', event.target.value)} placeholder="What should it say?" /></div>
     <div className="field"><label htmlFor="message">Message <span className="optional">(optional)</span></label><textarea id="message" value={draft.message} maxLength={400} rows={3} onChange={event => set('message', event.target.value)} placeholder="Add a little more detail." /></div>
     <div className="image-field"><label htmlFor="popup-image">Popup image <span className="optional">(optional)</span></label><input className="hidden-input" ref={imageInput} id="popup-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={upload}/>

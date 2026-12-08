@@ -105,7 +105,7 @@ test('wait times are made readable without inventing a time',()=>{
  assert.equal(readableWait('12 min'),'12 minutes');assert.equal(readableWait('1 min'),'1 minute');assert.equal(readableWait('1.5 mins'),'1.5 minutes');assert.equal(readableWait('12–15 minutes'),'12–15 minutes');assert.equal(readableWait(''),'');
 });
 
-test('shared Sheet reads use verified columns, stable response IDs and Serving call-up alerts without write access',async()=>{
+test('shared Sheet reads use mapped columns, stable response IDs and Serving call-up alerts without write access',async()=>{
  const {parseSheetCsv,publicQueueRows}=await import('../worker/public-sheet.js');
  const csv='"Timestamp","Status","Name (First and Last)","Are you...","Est. Time"\r\n"10/7/2026 12:00:00","","Local test student","Sticker Printing","25 min"\r\n"10/7/2026 12:00:00","Up Next","Second test student","Sticker Printing","20 min"\r\n"10/7/2026 12:01:00","Completed","Done test student","Sticker Printing","0 min"';
  const mapping={id:'Timestamp',person:'Name (First and Last)',status:'Status',job:'',printer:'',wait:'Est. Time',readyValue:'Serving',servingValue:'Serving',waitingValues:['','Up Next'],allowBlankStatus:true,ignoredStatuses:['Completed','No show']};
@@ -115,7 +115,7 @@ test('shared Sheet reads use verified columns, stable response IDs and Serving c
  const queue=await readPrinterQueue(env,fetcher);assert.equal(queue.jobs.length,2);assert.notEqual(queue.jobs[0].id,queue.jobs[1].id);assert.equal(queueView(queue.jobs).waiting.length,2);assert.equal(queueView(queue.jobs).next.estimatedWait,'20 min');
  const again=await publicQueueRows(parseSheetCsv(csv),mapping);assert.equal(again[1][0],queue.jobs[0].id);
  const changed=parsePrinterQueue(await publicQueueRows(parseSheetCsv(csv.replace('"Up Next"','"Serving"')),mapping),mapping);
- const alerts=newlyReadyJobs(queue.jobs,changed);assert.equal(alerts.length,1);assert.match(printReadyNotification(alerts[0]).title,/it’s your turn/);assert.match(printReadyNotification(alerts[0]).message,/come to the DCI Lab printer/);assert.deepEqual(newlyReadyJobs(null,changed),[]);
+ const alerts=newlyReadyJobs(queue.jobs,changed);assert.equal(alerts.length,1);assert.match(printReadyNotification(alerts[0]).title,/it’s your turn/);assert.match(printReadyNotification(alerts[0]).message,/come to the printer/);assert.deepEqual(newlyReadyJobs(null,changed),[]);
  assert.equal((await (await printerQueueRoute(new Request('https://local.invalid/api/printer-queue'),env,'lab',fetcher)).json()).canEdit,false);assert.equal(calls,1);
  assert.deepEqual(parseSheetCsv('"Name","Note"\n"Test","line 1\nline ""2"""'),[['Name','Note'],['Test','line 1\nline "2"']]);assert.throws(()=>parseSheetCsv('"incomplete'),/incomplete/);
  await assert.rejects(readPrinterQueue({...env,PRINTER_QUEUE_SHEET_ID:'denied_'+crypto.randomUUID()},async()=>new Response('<html>Sign in</html>',{headers:{'content-type':'text/html'}})),/no longer readable/);

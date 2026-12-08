@@ -1,8 +1,9 @@
 import { isCalendarDate } from './schedule.js';
 import { formatRemaining } from './reminders.js';
+import { BRAND } from './branding.js';
 
-export const LAB_TIME_ZONE = 'America/Los_Angeles';
-export const LAB_HOURS = Object.freeze({ weekdays: Object.freeze([1,2,3,4,5]), opens: 10 * 60 + 30, closes: 19 * 60 });
+export const LAB_TIME_ZONE = BRAND.schedule?.timeZone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone;
+export const LAB_HOURS = BRAND.schedule?.hours;
 const HOUR = 3600000;
 const partsFormatter = new Intl.DateTimeFormat('en-US', { timeZone: LAB_TIME_ZONE, year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23' });
 function parts(timestamp) { return Object.fromEntries(partsFormatter.formatToParts(timestamp).filter(part=>part.type!=='literal').map(part=>[part.type,Number(part.value)])); }
@@ -37,6 +38,7 @@ export function printDurationHours(value) {
 }
 
 export function labIsOpen(timestamp) {
+  if (!LAB_HOURS) return true;
   const local=parts(timestamp),day=new Date(Date.UTC(local.year,local.month-1,local.day)).getUTCDay(),minute=local.hour*60+local.minute;
   return LAB_HOURS.weekdays.includes(day)&&minute>=LAB_HOURS.opens&&minute<LAB_HOURS.closes;
 }
@@ -50,7 +52,7 @@ export function nextLabOpening(timestamp) {
     const opening=fromLocal({year:day.getUTCFullYear(),month:day.getUTCMonth()+1,day:day.getUTCDate(),hour:Math.floor(LAB_HOURS.opens/60),minute:LAB_HOURS.opens%60,second:0});
     if(opening>=timestamp)return opening;
   }
-  throw new Error('The next DCI Lab opening could not be calculated.');
+  throw new Error('The next opening could not be calculated.');
 }
 
 export function estimatedBambuWait(jobs, now=Date.now()) {
@@ -75,4 +77,4 @@ export function estimatedBambuWait(jobs, now=Date.now()) {
   return {text:remaining?formatRemaining(remaining):'No wait',reason:'calculated',availableAt,closed:!labIsOpen(now),minutes:Math.ceil(remaining/60000)};
 }
 
-export function formatLabTime(timestamp) { return new Intl.DateTimeFormat(undefined,{timeZone:LAB_TIME_ZONE,weekday:'short',hour:'numeric',minute:'2-digit'}).format(timestamp); }
+export function formatLabTime(timestamp) { return new Intl.DateTimeFormat(undefined,{timeZone:LAB_TIME_ZONE,weekday:'short',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(timestamp); }

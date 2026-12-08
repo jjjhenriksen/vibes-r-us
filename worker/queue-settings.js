@@ -87,8 +87,8 @@ export async function queueRoute(request, env, user, fetcher = fetch) {
     if (raw.length > 12000) fail('Queue settings are too large.');
     let value; try { value = JSON.parse(raw); } catch { fail('Check the queue settings.'); }
     const settings = validateQueueSettings(value);
-    if (id === 'bambu' && settings.url && (!settings.columns.start || !settings.columns.hours)) fail('Match the Bowser start time and total print-hours columns.');
-    if (id === 'rolando' && !settings.url) fail('Keep a Sheet link for Rolando.');
+    if (id === 'bambu' && settings.url && (!settings.columns.start || !settings.columns.hours)) fail('Match the 3D printer’s start time and total print-hours columns.');
+    if (id === 'rolando' && !settings.url) fail('Keep a Sheet link for the sticker printer.');
     if (id === 'rolando') await printerSheetRoute(new Request(request.url, { method: 'PUT', body: JSON.stringify({ url: settings.url }) }), env, user);
     await env.DB.prepare('INSERT INTO queue_settings(user_id,queue_id,payload) VALUES(?,?,?) ON CONFLICT(user_id,queue_id) DO UPDATE SET payload = excluded.payload').bind(user, id, JSON.stringify(settings)).run();
     return json(settings);

@@ -21,7 +21,7 @@ test('countdowns persist, stay until dismissed, claim once, and reject invalid l
     const response = await worker.fetch(new Request('https://local.invalid' + path, { method, headers: { 'oai-authenticated-user-id': user, 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) }), env);
     return { status: response.status, body: await response.json() };
   }
-  const item = { id: 'closing', title: 'The DCI Lab is closing in:', message: '', kind: 'countdown', countdownMinutes: 15, style: 'bold', color: '#a50034', time: '17:00', duration: 30, enabled: true, scheduleType: 'dates', dates: ['2026-10-12'] };
+  const item = { id: 'closing', title: 'Closing in:', message: '', kind: 'countdown', countdownMinutes: 15, style: 'bold', color: '#a50034', time: '17:00', duration: 30, enabled: true, scheduleType: 'dates', dates: ['2026-10-12'] };
   try {
     const save = await call('/api/notifications', 'PUT', { changes: [item], removed: [] });
     assert.equal(save.status, 200);

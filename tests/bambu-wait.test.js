@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePrintStart, printDurationHours, labIsOpen, nextLabOpening, estimatedBambuWait } from '../shared/bambu-wait.js';
+globalThis.__VIBES_BRAND__ = { schedule: { timeZone: 'America/Los_Angeles', hours: { weekdays: [1,2,3,4,5], opens: 630, closes: 1140 } } };
+const { parsePrintStart, printDurationHours, labIsOpen, nextLabOpening, estimatedBambuWait } = await import('../shared/bambu-wait.js');
 const time = text => parsePrintStart(text);
 const serving = (start,hours) => ({id:'current',person:'Current',serving:true,startedAt:start,printHours:hours});
 const queued = (id,hours,isClass=false) => ({id,person:id,waiting:true,printHours:hours,isClass});

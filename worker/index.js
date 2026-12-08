@@ -5,14 +5,14 @@ import { printerQueueRoute } from './printer-queue.js';
 import { printerSheetRoute, printerQueueEnvironment } from './printer-sheet.js';
 import { normalizeSchedule, validateSchedule, isScheduledOccurrence, isCalendarDate } from '../shared/schedule.js';
 import { PAGE } from './page.generated.js';
-const COLORS=['#a50034','#00966c','#009ca6','#231f20'];
+const HEX_COLOR=/^#[0-9a-f]{6}$/i;
 const ID=/^[a-zA-Z0-9-]{1,80}$/;
 const json=(value,status=200)=>Response.json(value,{status,headers:{'cache-control':'no-store'}});
 const fail=(message,status=400)=>{const error=new Error(message);error.status=status;throw error;};
 function validate(value){
  if(!value||typeof value.id!=='string'||!ID.test(value.id)||typeof value.title!=='string'||!value.title.trim()||value.title.length>80)fail('Add a title of up to 80 characters.');
  if(typeof value.message!=='string'||value.message.length>400)fail('Messages can have up to 400 characters.');
- if(!COLORS.includes(value.color)||!['soft','bold','minimal'].includes(value.style)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(value.time)||![0,15,30,60,120].includes(value.duration))fail('Choose a valid appearance, time, and duration.');
+ if((typeof value.color!=='string'||!HEX_COLOR.test(value.color))||!['soft','bold','minimal'].includes(value.style)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(value.time)||![0,15,30,60,120].includes(value.duration))fail('Choose a valid appearance, time, and duration.');
  const scheduleError=validateSchedule(value)||validateReminder(value);if(scheduleError)fail(scheduleError);
  const schedule=normalizeSchedule(value);
  const imageData=value.imageData||'';

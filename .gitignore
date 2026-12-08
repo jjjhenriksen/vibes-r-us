@@ -2,6 +2,8 @@ node_modules/
 dist/
 .dev.vars
 .sites-runtime/
+.deployment/
+.openai/hosting.json
 .wrangler/
 worker/page.generated.js
 

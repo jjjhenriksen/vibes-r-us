@@ -1,4 +1,7 @@
-import { rolandoMarker, ROLANDO_LABELS } from './rolando-status.js';
+import { rolandoMarker, printerStatusLabel } from './rolando-status.js';
+import { BRAND, COLORS } from './branding.js';
+import { queueName } from './queues.js';
+const venue = BRAND.venueName ? ' at ' + BRAND.venueName : '';
 
 export function parsePrinterQueue(values, mapping = {}) {
   if (!Array.isArray(values) || values.some(row => !Array.isArray(row))) throw new Error('The queue sheet returned an unreadable table.');
@@ -39,7 +42,7 @@ export function newlyReadyJobs(previous, current) {
 }
 
 export function printReadyNotification(job) {
-  return { id: `print-${job.id}`, title: job.serving ? `${job.person}, it’s your turn!` : `${job.person}, your stickers are ready!`, message: job.serving ? 'Please come to the DCI Lab printer.' : [job.job, job.printer ? `Collect it from ${job.printer}.` : 'Collect your stickers at the DCI Lab.'].filter(Boolean).join(' '), color: '#a50034', style: 'bold', duration: 30, sound: false, imageData: '' };
+  return { id: `print-${job.id}`, title: job.serving ? `${job.person}, it’s your turn!` : `${job.person}, your stickers are ready!`, message: job.serving ? 'Please come to the printer' + venue + '.' : [job.job, job.printer ? `Collect it from ${job.printer}.` : 'Collect your stickers at the printer' + venue + '.'].filter(Boolean).join(' '), color: COLORS[0].value, style: 'bold', duration: 30, sound: false, imageData: '' };
 }
 
 export function queueView(jobs) {
@@ -100,7 +103,7 @@ export function roughRolandoMinutes(job) {
 }
 
 export function estimatedQueueWait(jobs, printerDown = false, { roughRolando = false } = {}) {
-  if (printerDown) return { text: ROLANDO_LABELS.down, reason: 'down' };
+  if (printerDown) return { text: printerStatusLabel('down', queueName('rolando')), reason: 'down' };
   const waiting = jobs.filter(job => job.waiting && !job.serving && !job.ready && !job.pickup);
   const serving = jobs.filter(job => job.serving);
   if (new Set(serving.map(job => job.personKey || job.person.toLowerCase())).size > 1) return { text: 'Not available yet', reason: 'multiple-serving' };
@@ -135,5 +138,6 @@ export function queueNoticeBatch(previous, current, queueId = 'rolando', paused 
 
 export function queueNoticeNotification({job,phase},queueId='rolando') {
   if(queueId!=='bambu')return printReadyNotification(job);
-  return {id:`bambu-${phase}-${job.id}`,title:phase==='turn'?`${job.person}, it’s your turn on Bowser!`:`${job.person}, your Bowser print is ready!`,message:phase==='turn'?'Please come to the DCI Lab Bowser printer.':`Pick up ${job.job||'your print'} on ${job.printer||'Bowser'} at the DCI Lab.`,color:'#a50034',style:'bold',duration:30,sound:false,imageData:''};
+  const name = queueName(queueId);
+  return {id:`bambu-${phase}-${job.id}`,title:phase==='turn'?`${job.person}, it’s your turn on ${name}!`:`${job.person}, your print is ready!`,message:phase==='turn'?`Please come to ${name}${venue}.`:`Pick up ${job.job||'your print'} at ${job.printer||name}${venue}.`,color:COLORS[0].value,style:'bold',duration:30,sound:false,imageData:''};
 }

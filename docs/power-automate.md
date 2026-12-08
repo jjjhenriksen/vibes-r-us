@@ -16,7 +16,7 @@ The Sheet remains the source of truth. Power Automate does not replace it, reord
 | Mark a print completed or cancelled | Remove it from the active queue | Cancel any unsent message for that job |
 | Mark the printer down, under maintenance, in a workshop, or in staff use | Show the printer-wide status | Hold student call-up/pickup messages |
 
-These are proposed default Bambu status labels; use the actual configured Sheet values. Blank status means waiting. A class flag affects waiting order; it does not itself call a student or interrupt a current print. Rolando can use its existing `Serving` call-up rule independently.
+These are proposed default Bambu status labels; use the actual configured Sheet values. Blank status means waiting. A class flag affects waiting order; it does not itself call a student or interrupt a current print. The sticker printer can use its existing `Serving` call-up rule independently.
 
 ## How the pieces fit together
 
@@ -35,7 +35,7 @@ flowchart TD
     B --> L[Vibes-R-Us independently reads the same Sheet]
 ```
 
-The newer GCI handoff describes separate intake flows, durable queued events, one scheduled processor, and a notification table with Sending/Sent states. Those are the main reference patterns here. A scheduled Sheet check replaces GCI’s Forms intake. See [GCI reference notes](power-automate-gci-reference.md) for the saved architecture, legacy export, and limits of that comparison.
+Use a scheduled Sheet check, a durable event queue, one scheduled processor, and separate delivery records with Sending/Sent states.
 
 ## Before building
 
@@ -57,7 +57,7 @@ Recommended records:
 
 These are logical fields, not a claim that the final Bambu form already has these headers. Map to the actual form. If IDs use timestamps, verify uniqueness and stability. A second print needs a new ID even if the student and file are unchanged.
 
-Keep recipient information out of the public queue response. The flow can access it through its own authorized connection. Do not copy GCI recipients, connection IDs, or workbook identifiers into the DCI setup.
+Keep recipient information out of the public queue response. The flow can access it through its own authorized connection. Keep recipient lists, connection IDs, and workbook identifiers in the deployment’s private configuration.
 
 ## Build recipe
 
@@ -81,7 +81,7 @@ Treat printer-wide status rows separately from jobs, including rows without a st
 
 ### 4. Compare with a durable status snapshot
 
-Proposed storage: two SharePoint Lists in a lab-managed site, or an equivalent durable store approved by the lab. Neither list becomes a second print queue. GCI keeps its event and notification records in Excel; Lists are a DCI design suggestion, not a claim that GCI was migrated. If the lab prefers workbook tables, adapt GCI’s single-writer approach and test its concurrency limits before adoption.
+Proposed storage: two SharePoint Lists in a lab-managed site, or an equivalent durable store approved by the lab. Neither list becomes a second print queue. If the lab prefers workbook tables, use a single writer and test its concurrency limits before adoption.
 
 | List | Minimum fields |
 | --- | --- |
@@ -114,10 +114,10 @@ For each due Pending event, re-read the job. Cancel it if the job has closed or 
 
 Example messages:
 
-- **Your turn:** “Hi [name], it’s your turn on Bambu! Please come to the DCI Lab printer.”
-- **Pickup:** “Hi [name], [print name] is ready. Pick it up on [printer] during DCI Lab hours: Monday–Friday, 10:30 a.m.–7 p.m.”
+- **Your turn:** “Hi [name], it’s your turn on Bambu! Please come to the printer.”
+- **Pickup:** “Hi [name], [print name] is ready. Pick it up on [printer] during the workshop’s configured hours.”
 
-Use the Sheet value as message data, not HTML or executable expressions. Escape names and job text if building HTML emails. Never guess an email address from a display name. GCI’s receipt CC/BCC rules belong to GCI and are not DCI defaults.
+Use the Sheet value as message data, not HTML or executable expressions. Escape names and job text if building HTML emails. Never guess an email address from a display name. Define any CC/BCC recipients with the deployment operator, not in shared code.
 
 After confirmed success, mark Sent with the timestamp and any available message reference. If sending may have succeeded but saving Sent fails, mark/reconcile **Needs review**; do not blindly resend. A Sending record left behind by an interrupted run also needs reconciliation. Email delivery and a SharePoint update are separate operations, so this design reduces duplicates but cannot promise exactly-once delivery.
 

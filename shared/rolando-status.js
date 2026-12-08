@@ -1,11 +1,9 @@
 const normalize = value => String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 
-export const ROLANDO_LABELS = {
-  down: 'Rolando is out of service (he has a boo-boo)',
-  maintenance: 'Rolando is being worked on',
-  workshop: 'Rolando is in a workshop',
-  staff: 'Rolando is being used by staff',
-};
+export function printerStatusLabel(status, name = 'Printer') {
+  const labels = { down: 'out of service', maintenance: 'being worked on', workshop: 'in a workshop', staff: 'being used by staff' };
+  return labels[status] ? name + ' is ' + labels[status] : '';
+}
 
 // These are printer-wide markers in the existing Status column, not print jobs.
 export function rolandoMarker(value, mapping = {}) {
