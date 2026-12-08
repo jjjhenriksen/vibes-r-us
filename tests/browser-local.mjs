@@ -68,11 +68,29 @@ const themeCheck = async (page, theme) => {
   assert.equal(await screen.locator('.monthly-theme-banner,.monthly-theme-label,.monthly-scene-trim').count(),0);
   const beforeQueue = await screen.locator('.queue-app-header').evaluate(el=>el.nextElementSibling?.classList.contains('both-printers-grid'));
   assert.equal(beforeQueue, true, 'Every theme keeps the queues directly below the app header');
+  const layer = screen.locator('.both-printers-grid > .queue-artwork');
+  assert.equal(await screen.locator('.queue-artwork').count(), theme === 'standard' ? 0 : 1);
+  if (theme !== 'standard') {
+    assert.equal(await layer.count(), 1, 'The queues must share one artwork layer');
+    const geometry = await layer.evaluate(art => {
+      const grid = art.parentElement;
+      const rect = art.getBoundingClientRect();
+      const canvas = grid.getBoundingClientRect();
+      const panels = [...grid.querySelectorAll(':scope > .printer-display-panel')];
+      const style = getComputedStyle(art);
+      return {
+        coversBoth: ['left', 'top', 'right', 'bottom'].every(key => Math.abs(rect[key] - canvas[key]) < 1),
+        stacking: [style.position, style.zIndex, style.pointerEvents, ...panels.map(panel => getComputedStyle(panel).zIndex)],
+        seam: getComputedStyle(panels[1]).borderLeftColor,
+      };
+    });
+    assert.deepEqual(geometry, {coversBoth:true, stacking:['absolute','0','none','1','1'], seam:'rgba(0, 0, 0, 0)'});
+    assert.equal(await layer.locator('img').count(), 1, 'No duplicate corner illustration');
+  }
   if (theme === 'halloween' || theme === 'christmas') {
-    const layer = screen.locator('.printer-dashboard > .' + theme + '-decorations');
+    assert.ok(await layer.evaluate((el,id) => el.classList.contains(id + '-decorations'),theme));
     const focalArt = layer.locator('img.holiday-vignette');
-    assert.equal(await layer.count(), 2);
-    assert.equal(await focalArt.count(), 2);
+    assert.equal(await focalArt.count(), 1);
     for (const art of await focalArt.all()) {
       await art.evaluate(img => img.decode());
       assert.deepEqual(await art.evaluate(el => {
@@ -86,15 +104,9 @@ const themeCheck = async (page, theme) => {
   }
   else if (theme !== 'standard') {
     const art = page.locator('.monthly-theme-art');
-    assert.equal(await art.count(), 2);
-    await art.first().evaluate(img => img.decode());
-    assert.equal(await page.locator('.monthly-queue-garland svg').count(),26);
-    const flourishes = page.locator('.printer-dashboard > .monthly-queue-decorations');
-    assert.equal(await flourishes.count(), 2);
-    assert.deepEqual(await flourishes.first().evaluate(el => {
-      const style = getComputedStyle(el);
-      return [style.position, style.zIndex, style.pointerEvents];
-    }), ['absolute','0','none']);
+    assert.equal(await art.count(), 1);
+    await art.evaluate(img => img.decode());
+    assert.equal(await layer.locator('.monthly-queue-garland svg').count(),13);
     assert.equal(await page.locator('.monthly-scene').evaluate(el=>getComputedStyle(el).backgroundColor) === 'rgb(255, 255, 255)', false);
     const card = page.locator('.rolando-current').first();
     assert.match(await card.evaluate(el=>getComputedStyle(el).backgroundColor), /^rgb\(/);
@@ -187,7 +199,7 @@ try {
       await navigate(page, '2027-' + String(index + 1).padStart(2,'0') + '-15T18:00:00Z');
       await queueLoaded(page);
       await themeCheck(page,theme);
-      if (videoDir && (theme === 'halloween' || theme === 'christmas')) {
+      if (videoDir && (['rubber-duck', 'halloween', 'christmas'].includes(theme))) {
         await page.screenshot({path:join(videoDir, theme + '-display.png')});
       }
       seen.add(theme);
@@ -230,8 +242,10 @@ try {
     await button(page,'Sticker printer').click();
     await visible(page.getByRole('heading',{name:'Demo Alex'}));
     assert.equal(await page.getByRole('heading',{name:'Demo Jules'}).count(),0);
+    assert.equal(await page.locator('.printer-dashboard > .queue-artwork').count(),1);
     await button(page,'3D printer').click();
     await visible(page.getByRole('heading',{name:'Demo Jules'}));
+    assert.equal(await page.locator('.printer-dashboard > .queue-artwork').count(),1);
     await button(page,'Both printers').click();
     await queueLoaded(page);
     maintenance = true;

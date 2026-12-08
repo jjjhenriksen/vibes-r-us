@@ -25,7 +25,7 @@ function Snowflake({ style }) {
 }
 
 export function ChristmasDecorations({ paused }) {
-  return <div className={`christmas-decorations ${paused ? 'seasonal-paused' : ''}`} aria-hidden="true">
+  return <div className={`queue-artwork christmas-decorations ${paused ? 'seasonal-paused' : ''}`} aria-hidden="true">
     <div className="christmas-lights">{Array.from({ length: 18 }, (_, index) => <i key={index}/>)}</div>
     <div className="christmas-ornaments"><i/><i/></div>
     <HolidayVignette src={ornamentVignette}/>
@@ -35,7 +35,7 @@ export function ChristmasDecorations({ paused }) {
 }
 
 export function HalloweenDecorations() {
-  return <div className="halloween-decorations" aria-hidden="true">
+  return <div className="queue-artwork halloween-decorations" aria-hidden="true">
     <div className="halloween-garland">{Array.from({ length: 16 }, (_, index) => <i key={index}/>)}</div>
     <div className="halloween-moon"/>
     <svg className="halloween-bat bat-one" viewBox="0 0 100 40"><path d="M50 16 43 5 41 18C28 5 9 4 0 0L10 30Q24 18 38 34L50 40 62 34Q76 18 90 30L100 0C91 4 72 5 59 18L57 5Z"/></svg>

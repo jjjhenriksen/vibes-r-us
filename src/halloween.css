@@ -17,7 +17,6 @@
 .theme-halloween .printer-dashboard { padding-top: 56px; }
 .theme-halloween .printer-dashboard, .theme-halloween .queue-app-header, .theme-halloween .next-reminder { z-index: 1; }
 .theme-halloween .queue-app-header, .theme-halloween .next-reminder { position: relative; }
-.rolando-rest > .halloween-decorations { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 .halloween-garland { position: absolute; top: 16px; left: 0; right: 0; display: flex; justify-content: space-around; border-top: 2px solid var(--autumn-ink); }
 .halloween-garland i { width: 18px; height: 24px; background: var(--pumpkin); clip-path: polygon(0 0,100% 0,50% 100%); opacity: .8; }
 .halloween-garland i:nth-child(even) { background: var(--autumn-ink); }

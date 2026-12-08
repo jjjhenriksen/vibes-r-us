@@ -19,7 +19,6 @@
 .theme-christmas .printer-dashboard, .theme-christmas .queue-app-header, .theme-christmas .next-reminder { z-index: 1; }
 .theme-christmas .queue-app-header, .theme-christmas .next-reminder { position: relative; }
 .theme-christmas .printer-dashboard { padding-top: 56px; }
-.rolando-rest > .christmas-decorations { z-index: 0; position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .christmas-lights { position: absolute; top: 16px; left: 0; right: 0; display: flex; justify-content: space-around; border-top: 2px solid var(--evergreen); }
 .christmas-lights i { width: 10px; height: 16px; border-radius: 3px 3px 50% 50%; background: var(--gold); margin-top: 7px; position: relative; }
 .christmas-lights i::before { content: ''; position: absolute; width: 2px; height: 8px; background: var(--evergreen); bottom: 100%; left: 4px; }

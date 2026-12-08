@@ -8,16 +8,12 @@
 .monthly-scene .queue-app-header, .monthly-scene .next-reminder { background: var(--scene-paper); }
 .monthly-scene .rest-bubbles { display: none; }
 .monthly-scene .printer-dashboard { padding-top: 56px; }
-.monthly-scene .both-printers-grid .printer-dashboard { padding-top: 56px; }
 .monthly-scene .rolando-current {
   background: var(--scene-ground); border-color: var(--border);
 }
 .monthly-scene .rolando-eyebrow { color: var(--scene-accent); }
 .monthly-scene .waiting-position { background: var(--scene-ground); color: var(--ink); }
-.monthly-scene .rolando-rest > .monthly-queue-decorations {
-  position: absolute; inset: 0; overflow: hidden; z-index: 0;
-  color: var(--scene-accent); pointer-events: none;
-}
+.monthly-queue-decorations { color: var(--scene-accent); }
 .monthly-queue-garland {
   position: absolute; inset: 16px 0 auto; display: flex; justify-content: space-around;
   border-top: 2px solid var(--border);

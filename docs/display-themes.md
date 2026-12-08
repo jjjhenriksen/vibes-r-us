@@ -7,7 +7,7 @@ The public display switches themes automatically using the display’s local cal
 - Sep–Dec: Back to the Workbench, Halloween, Riso Night, Christmas.
 - Christmas uses December 1–25. December 26–31 uses Standard.
 
-The ten new themes follow the original holiday layout: garlands and small illustrations sit behind the queues, with a light palette for each month. There are no title banners, text taglines, or footer decorations. Job order, status logic, and full-screen reminder colors are independent of the theme. **Pause background motion** stops the decorative animation; the browser’s reduced-motion preference is also respected. Halloween keeps its bunting, bats, and moon, with an illustrated pumpkin in the margin. Christmas keeps its lights and snow, with an illustrated ornament cluster in the same spot. Snow runs during Christmas unless motion is paused or the browser requests reduced motion.
+The ten new themes follow the original holiday layout: garlands and small illustrations sit behind the queues, with a light palette for each month. There are no title banners, text taglines, or footer decorations. The decorations span both printers as one scene, while the queues stay separate and readable. A single-printer view uses the same artwork. Job order, status logic, and full-screen reminder colors are independent of the theme. **Pause background motion** stops the decorative animation; the browser’s reduced-motion preference is also respected. Halloween keeps its bunting, bats, and moon, with an illustrated pumpkin in the margin. Christmas keeps its lights and snow, with an illustrated ornament cluster in the same spot. Snow runs during Christmas unless motion is paused or the browser requests reduced motion.
 
 ## Reproduce the local browser demo
 
