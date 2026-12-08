@@ -35,11 +35,11 @@
   border-bottom: 5px solid var(--scene-highlight); color: #fff;
 }
 .monthly-theme-label {
-  display: flex; flex-direction: column; gap: 4px; min-width: 0; z-index: 1;
+  min-width: 0; margin: 0; z-index: 1;
   padding: 8px 10px; border-radius: 8px; background: var(--scene-sky);
+  color: var(--scene-highlight); font-size: clamp(17px,2.3vw,30px);
+  font-weight: 700; line-height: 1.15; text-wrap: balance;
 }
-.monthly-theme-label strong { color: var(--scene-highlight); font-size: clamp(24px,3.4vw,46px); line-height: 1.03; letter-spacing: -.035em; }
-.monthly-theme-label span { font-size: clamp(12px,1.4vw,17px); }
 .monthly-theme-art {
   width: min(47%,285px); height: 124px; flex: none; object-fit: contain;
   animation: monthly-art-drift var(--scene-tempo,3.4s) ease-in-out infinite alternate;
@@ -91,7 +91,6 @@
 }
 .theme-workbench .monthly-scene-sky-doodles { display: none; }
 .theme-workbench .monthly-theme-label { background: #f3c77f; color: #513a2c; transform: rotate(-1deg); border-radius: 2px; }
-.theme-workbench .monthly-theme-label strong { color: inherit; }
 .theme-riso-night { --ground-texture: radial-gradient(circle,#793f7640 1.5px,transparent 2px) 0 0/14px 14px, radial-gradient(circle,#27948742 1.5px,transparent 2px) 4px 3px/14px 14px; --scene-x: 9px; --scene-y: 0px; --scene-end: 3deg; }
 .monthly-scene-paused :is(.monthly-theme-art,.monthly-scene-sky-doodles svg) { animation-play-state: paused; }
 @media(max-width:700px) {

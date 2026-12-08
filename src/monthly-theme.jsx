@@ -8,7 +8,6 @@ import missionControl from './themes/mission-control.svg?inline';
 import rubberDuck from './themes/rubber-duck.svg?inline';
 import workbench from './themes/workbench.svg?inline';
 import risoNight from './themes/riso-night.svg?inline';
-import { DISPLAY_THEME_OPTIONS } from '../shared/display-theme.js';
 import './monthly-themes.css';
 
 const themes = {
@@ -36,7 +35,6 @@ const motifs = {
   peg: 'M7 7h.1M17 7h.1M7 17h.1M17 17h.1',
   dot: 'M5 6h.1M18 7h.1M9 18h.1M21 20h.1',
 };
-const labels = new Map(DISPLAY_THEME_OPTIONS);
 
 export function monthlySceneProps(theme, paused) {
   const current = themes[theme];
@@ -59,7 +57,7 @@ export function MonthlyThemeScene({ theme }) {
   const [, , , , , line, motif] = current;
   return <div className="monthly-theme-banner">
     <div className="monthly-scene-sky-doodles" aria-hidden="true"><Doodles motif={motif} count={9}/></div>
-    <div className="monthly-theme-label"><strong>{labels.get(theme)}</strong><span>{line}</span></div>
+    <p className="monthly-theme-label">{line}</p>
     <img className="monthly-theme-art" src={artwork[theme]} alt="" draggable="false"/>
   </div>;
 }

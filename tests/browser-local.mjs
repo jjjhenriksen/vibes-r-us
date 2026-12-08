@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-import { DISPLAY_THEME_OPTIONS } from '../shared/display-theme.js';
+import { MONTHLY_DISPLAY_THEMES } from '../shared/display-theme.js';
 import { printerStatusLabel } from '../shared/rolando-status.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -68,7 +68,8 @@ const themeCheck = async (page, theme) => {
   else if (theme !== 'standard') {
     const art = page.locator('.monthly-theme-art');
     await art.evaluate(img => img.decode());
-    assert.equal(await page.locator('.monthly-theme-label strong').textContent(), new Map(DISPLAY_THEME_OPTIONS).get(theme));
+    assert.ok((await page.locator('.monthly-theme-label').textContent()).trim());
+    assert.equal(await page.locator('.monthly-theme-label strong').count(), 0);
     assert.equal(await page.locator('.monthly-scene-trim svg').count(),13);
     const flourishes = page.locator('.monthly-scene-flourishes');
     assert.equal(await flourishes.count(), 2);
@@ -163,7 +164,8 @@ try {
   };
 
   await run('01-monthly-theme-tour', {}, async page => {
-    for (const [index, [theme]] of DISPLAY_THEME_OPTIONS.slice(2).entries()) {
+    await page.addInitScript(() => { if (location.protocol === 'http:') localStorage.setItem('vibes-r-us:display-theme:v1', JSON.stringify({theme:'standard',snow:false})); });
+    for (const [index, theme] of MONTHLY_DISPLAY_THEMES.entries()) {
       await navigate(page, '2027-' + String(index + 1).padStart(2,'0') + '-15T18:00:00Z');
       await queueLoaded(page);
       await themeCheck(page,theme);
@@ -182,10 +184,6 @@ try {
         assert.equal(await art.evaluate(el => getComputedStyle(el).animationPlayState),'running');
       }
       if (theme === 'christmas') {
-        await manage(page);
-        await page.getByRole('checkbox',{name:'Let it snow'}).check();
-        await display(page);
-        await themeCheck(page,'christmas');
         const snow = page.locator('.christmas-snow .christmas-snowflake').first();
         await visible(snow);
         assert.equal(await snow.evaluate(el => getComputedStyle(el).animationName),'christmas-snowfall');
@@ -223,9 +221,7 @@ try {
     await navigate(page,'2027-03-14T23:59:00Z');
     await queueLoaded(page);
     await manage(page);
-    const picker = page.locator('#display-theme');
-    assert.equal(await picker.inputValue(),'monthly');
-    await choose(picker,'workbench');
+    assert.equal(await page.getByRole('heading',{name:'Display appearance'}).count(),0);
     await page.locator('#idle-message').fill('Make something good today');
     await button(page,'Save message').click();
     await until(async () => !(await button(page,'Save message').isEnabled()), 'Idle message did not save');
@@ -242,14 +238,13 @@ try {
     await button(page,'Save queue settings').click();
     await visible(page.getByText('Queue settings saved.'));
     await navigate(page,'2027-03-14T23:59:00Z');
-    await themeCheck(page,'workbench');
+    await themeCheck(page,'slice-of-luck');
     await queueLoaded(page);
     await delay(1400);
     await manage(page);
     assert.equal(await page.locator('#idle-message').inputValue(),'Make something good today');
     await button(page,'3D printer').click();
     await until(async () => await page.locator('#range-bambu').inputValue({timeout:1000}) === 'Demo jobs!A1:Z40','Queue mapping did not persist');
-    await choose(picker,'monthly');
     await page.locator('#title').fill('Demo: clean up your workbench');
     await page.locator('#message').fill('Put tools back on the pegboard.');
     await page.locator('#time').fill('17:00');
@@ -312,13 +307,10 @@ try {
     assert.equal(await page.locator('.monthly-theme-art').evaluate(el=>getComputedStyle(el).animationName),'none');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
     await manage(page);
-    await visible(page.locator('#display-theme'));
+    await visible(page.locator('#idle-message'));
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
     await navigate(page,'2027-12-15T18:00:00Z');
     await themeCheck(page,'christmas');
-    await manage(page);
-    await page.getByRole('checkbox',{name:'Let it snow'}).check();
-    await display(page);
     assert.equal(await page.locator('.christmas-snow').first().evaluate(el=>getComputedStyle(el).display),'none');
     fixture = false;
     await navigate(page,'2027-08-15T18:00:00Z');
