@@ -63,8 +63,9 @@ export function usePrinterQueue(enabled, onReady, queueId = 'rolando') {
 export function PrinterDisplays({ queues, queueId, children, ...props }) {
   if (queueId !== 'both') return <PrinterQueue queue={queues[queueId]} queueId={queueId} {...props}>{children}</PrinterQueue>;
   return <div className="both-printers-grid" aria-label="Both printer queues">
+    {children}
     {['rolando', 'bambu'].map(id => <section className="printer-display-panel" aria-label={`${queueName(id)} queue`} key={id}>
-      <PrinterQueue queue={queues[id]} queueId={id} {...props} showName>{children}</PrinterQueue>
+      <PrinterQueue queue={queues[id]} queueId={id} {...props} showName/>
     </section>)}
   </div>;
 }
